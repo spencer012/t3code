@@ -1,5 +1,5 @@
+import { CUSTOM_APP_DISPLAY_NAME } from "@t3tools/shared/customBuild";
 import { NATIVE_WORKSPACE_COLUMNS_SUPPORTED } from "../native/NativeWorkspaceColumns";
-import Constants from "expo-constants";
 import { useGT } from "gt-react-native";
 import { useState } from "react";
 import { Platform, View } from "react-native";
@@ -7,7 +7,6 @@ import { Platform, View } from "react-native";
 import { AppText as Text } from "./ui/AppText";
 import { T3Wordmark } from "./T3Wordmark";
 import { IPAD_HOME_TITLE_OFFSET } from "../lib/layoutMetrics";
-import { resolveMobileStageLabel } from "../lib/mobileBranding";
 import { useAndroidControlSizing } from "./ui/useAndroidControlSizing";
 
 const BRAND_MAX_FONT_SCALE = 1.4;
@@ -27,15 +26,13 @@ export function CompactBrandTitle(
   } = {},
 ) {
   const gt = useGT();
-  const stageLabel = resolveMobileStageLabel(Constants.expoConfig?.extra?.appVariant);
   const titleOffset = brandTitleOffset();
   const { scale } = useAndroidControlSizing();
   const [availableWidth, setAvailableWidth] = useState<number | null>(null);
   // Measured only while the badge shows, so hiding it does not make it look like it fits.
   const [fullWidth, setFullWidth] = useState<number | null>(null);
   const showStage =
-    stageLabel !== null &&
-    (!props.fit || availableWidth === null || fullWidth === null || fullWidth <= availableWidth);
+    !props.fit || availableWidth === null || fullWidth === null || fullWidth <= availableWidth;
 
   const title = (
     <View
@@ -43,7 +40,9 @@ export function CompactBrandTitle(
         props.fit && showStage ? (event) => setFullWidth(event.nativeEvent.layout.width) : undefined
       }
       aria-level={1}
-      accessibilityLabel={props.accessibilityLabel ?? gt`T3 Code, Threads`}
+      accessibilityLabel={
+        props.accessibilityLabel ?? gt`${{ appName: CUSTOM_APP_DISPLAY_NAME }}, Threads`
+      }
       accessible
       role="heading"
       className="flex-row items-center gap-1.5"
@@ -78,7 +77,8 @@ export function CompactBrandTitle(
             className="font-t3-bold text-foreground-muted"
             style={{ fontSize: 9 * scale, letterSpacing: 0.9 * scale }}
           >
-            {stageLabel.toUpperCase()}
+            {/* oxlint-disable-next-line t3code/no-untranslated-copy -- part of the product name */}
+            {"CUSTOM"}
           </Text>
         </View>
       ) : null}
@@ -88,11 +88,7 @@ export function CompactBrandTitle(
   return props.fit ? (
     <View
       className="min-w-0 flex-1 flex-row items-center"
-      onLayout={
-        stageLabel !== null
-          ? (event) => setAvailableWidth(event.nativeEvent.layout.width)
-          : undefined
-      }
+      onLayout={(event) => setAvailableWidth(event.nativeEvent.layout.width)}
     >
       {title}
     </View>

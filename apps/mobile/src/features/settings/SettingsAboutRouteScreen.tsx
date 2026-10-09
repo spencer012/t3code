@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { storeReviewUrl } from "@t3tools/client-runtime/app-store";
+import { CUSTOM_APP_DISPLAY_NAME } from "@t3tools/shared/customBuild";
 import { T, useGT } from "gt-react-native";
 import * as Dialog from "../../components/ui/Dialog";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
@@ -30,7 +31,7 @@ export function SettingsAboutRouteScreen() {
   const insets = useSafeAreaInsets();
 
   return (
-    <SettingsScreen title={gt`About`}>
+    <SettingsScreen title={gt`About ${{ appName: CUSTOM_APP_DISPLAY_NAME }}`}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}

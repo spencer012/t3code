@@ -5,6 +5,7 @@ import {
   SettingsIcon,
   GiftIcon,
 } from "lucide-react";
+import { CUSTOM_APP_WORDMARK_LABEL } from "@t3tools/shared/customBuild";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
@@ -212,8 +213,7 @@ function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
           onBackdrop ? "text-white/70" : "text-muted-foreground",
         )}
       >
-        {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}
-        {"Code"}
+        {CUSTOM_APP_WORDMARK_LABEL}
       </span>
     </span>
   );
