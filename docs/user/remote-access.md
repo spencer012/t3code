@@ -34,6 +34,17 @@ By default, any device signed into your T3 Connect account can connect. Turn on 
 
 Free T3 Connect accounts can link up to **3 host machines** (phones and browsers don't count). Link a paid T3 Chat account from your account menu → **T3 Chat → Link T3 Chat** to raise the limit to **10** (Pro) or **100** (Premier).
 
+## Let an agent save a connection
+
+An agent running in a full-access T3 thread can offer to add a newly created
+machine to your app. Approve its card to redeem the pairing link, or decline it.
+It can also offer to forget a saved connection and its credential on this device.
+Removing a saved connection leaves the remote machine running.
+
+Answer these cards in the desktop or web app. The change applies to the app that
+answers, and the agent receives the result automatically. If the pairing link
+expires, ask the agent for a fresh one.
+
 ## Pair over a LAN or private network
 
 - **Desktop host**: Enable **Settings → Sharing & access → Network access** (restarts desktop) and create a one-time pairing link.
