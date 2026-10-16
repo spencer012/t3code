@@ -22,7 +22,7 @@ import {
 import { environmentSession } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useReasonAlert } from "./components/ProblemRow";
-import { canMaintainEnvironment } from "./environment-maintenance";
+import { canCheckEnvironmentUpdate, canMaintainEnvironment } from "./environment-maintenance";
 import {
   environmentReleaseCheckAtom,
   releaseCheckError,
@@ -101,8 +101,11 @@ export function useEnvironmentUpdate(input: {
       onConfirm: () => void run(targetVersion),
     });
 
-  const accessNote =
-    outdated || allowed || !connected
+  const isCustomBuild =
+    config !== null && !canCheckEnvironmentUpdate(config.environment.serverVersion);
+  const accessNote = isCustomBuild
+    ? "Custom build. Update it from the desktop app or with t3 update on this machine."
+    : outdated || allowed || !connected
       ? null
       : failed || session === null || !session.authenticated
         ? sessionPermissionsUnavailableMessage(
@@ -111,8 +114,9 @@ export function useEnvironmentUpdate(input: {
           )
         : gt`This connection does not have permission to manage the environment.`;
   const mayCheck =
-    outdated ||
-    (allowed && config !== null && managedUpdatesDenial(config.managedPolicy, m) === undefined);
+    !isCustomBuild &&
+    (outdated ||
+      (allowed && config !== null && managedUpdatesDenial(config.managedPolicy, m) === undefined));
   const checkOnce = useEffectEvent(runCheck);
   const checked = useRef(false);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- looks for an update once, as soon as the open page's connection allows it
