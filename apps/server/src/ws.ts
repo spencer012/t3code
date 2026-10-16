@@ -1,3 +1,4 @@
+import * as SavedConnectionRequests from "./mcp/SavedConnectionRequests.ts";
 import {
   AcpRegistryOperationError,
   type AcpRegistryDisableProviderInput,
@@ -3498,6 +3499,7 @@ const layerWsRpc = (
         const secretRequests = yield* SecretRequests.SecretRequests;
         const feedbackStore = yield* FeedbackStore.FeedbackStore;
         const guestShares = yield* GuestShareService.GuestShareService;
+        const savedConnectionRequests = yield* SavedConnectionRequests.SavedConnectionRequests;
         const pullRequests = yield* PullRequestService.PullRequestService;
         const issues = yield* IssueService.IssueService;
         const threadIssues = yield* ThreadIssueService.ThreadIssueService;
@@ -4120,6 +4122,7 @@ const layerWsRpc = (
                   }),
               ),
             ),
+          [WS_METHODS.savedConnectionsRespond]: (input) => savedConnectionRequests.respond(input),
           [WS_METHODS.secretsAnswerRequest]: (input) =>
             Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": input.threadId }).pipe(
               Effect.andThen(secretRequests.answer(input)),
