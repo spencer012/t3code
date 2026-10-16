@@ -21,6 +21,8 @@ import {
   cliReleaseChannelOf,
   cliReleaseIndexPageUrl,
   type CliArchivePlatformKey,
+  customReleaseTargetViolation,
+  isCustomCliVersion,
   parseChecksums,
 } from "@t3tools/shared/cliRelease";
 
@@ -121,6 +123,8 @@ interface PinnedRuntimeInstallInput {
   readonly githubToken?: string | undefined;
   /** Reuse a cached runtime only while the release source still lists it, as a policy mirror does. */
   readonly requirePublishedRelease?: boolean;
+  /** The build doing the install. Decides the custom release policy. */
+  readonly runningVersion: string;
   readonly onProgress?: (progress: PinnedRuntimeProgress) => void;
 }
 
@@ -524,6 +528,20 @@ const installPinnedRuntime = Effect.fn("cloud.pinned_runtime.ensure_installed")(
   );
   const alreadyPinned =
     entryExists && Option.isSome(sentinel) && sentinel.value.trim() === input.version;
+  // Every path that installs or reuses a runtime passes through here, so the
+  // custom release policy holds whichever command or RPC picked the target.
+  // A cached custom runtime needs no mirror; anything downloaded does.
+  const violation = customReleaseTargetViolation({
+    runningVersion: input.runningVersion,
+    targetVersion: input.version,
+    releaseBaseUrl: input.releaseBaseUrl,
+  });
+  if (violation !== undefined && !(alreadyPinned && isCustomCliVersion(input.version))) {
+    return yield* new PinnedRuntimePreflightBlockedError({
+      version: input.version,
+      reason: violation,
+    });
+  }
   if (alreadyPinned) {
     if (input.requirePublishedRelease === true) {
       const platformKey = cliArchivePlatformKey(input.platform, input.arch);
