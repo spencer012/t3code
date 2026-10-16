@@ -286,6 +286,7 @@ const makeHarness = Effect.fn("test.make_boot_service_harness")(function* (
     hostExecPath = "/usr/bin/t3",
     underSudo = false,
     serviceInstallBinDir: string | null | undefined = installBinDir,
+    extraEnv: Record<string, string> = {},
   ) =>
     Effect.gen(function* () {
       const paths = pinnedRuntimePaths(path, serviceBaseDir, cliVersion, platform);
@@ -297,6 +298,7 @@ const makeHarness = Effect.fn("test.make_boot_service_harness")(function* (
         logsDir: path.join(serviceBaseDir, "userdata", "logs"),
         cliVersion,
         host: { execPath: hostExecPath },
+        runningVersion: "1.2.3",
       });
     }).pipe(
       Effect.provideService(ProcessRunner.ProcessRunner, runner),
@@ -322,6 +324,7 @@ const makeHarness = Effect.fn("test.make_boot_service_harness")(function* (
                 USERDOMAIN: "PC",
                 windir: "D:\\WinNT",
                 USERNAME: "theo",
+                ...extraEnv,
                 ...(installerPwd === undefined ? {} : { PWD: installerPwd }),
                 ...(environmentPath === undefined || environmentPath === ""
                   ? {}
@@ -386,6 +389,41 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
         ).toBe(false);
         expect(yield* fs.readFileString(before.logPath)).toContain("[linger-disabled]");
       }),
+  );
+
+  it.effect("carries the release mirror and its CA into the unit across reinstalls", () =>
+    Effect.gen(function* () {
+      const { makeService, fs } = yield* makeHarness();
+      const mirrorEnv = {
+        T3CODE_RELEASE_BASE_URL: "https://mirror.example:8443/t3",
+        NODE_EXTRA_CA_CERTS: "/usr/local/share/ca-certificates/release-mirror.crt",
+      };
+      const mirrored = yield* makeService(
+        undefined,
+        "1.2.3",
+        undefined,
+        false,
+        undefined,
+        false,
+        undefined,
+        mirrorEnv,
+      );
+      const plan = yield* mirrored.install();
+      const unit = yield* fs.readFileString(plan.unitPath);
+      expect(unit).toContain("Environment=T3CODE_RELEASE_BASE_URL=https://mirror.example:8443/t3");
+      expect(unit).toContain(
+        "Environment=NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/release-mirror.crt",
+      );
+      expect((yield* mirrored.status).current).toBe(true);
+
+      // A shell without the mirror sees the unit as out of date rather than
+      // silently dropping the mirror, and reinstalling from a mirrored shell
+      // restores it.
+      const plain = yield* makeService();
+      expect((yield* plain.status).current).toBe(false);
+      yield* mirrored.install();
+      expect(yield* fs.readFileString(plan.unitPath)).toBe(unit);
+    }),
   );
 
   it.effect("enables lingering before installing and repairs stopped or disabled services", () =>
