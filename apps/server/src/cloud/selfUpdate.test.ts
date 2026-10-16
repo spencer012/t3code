@@ -42,6 +42,7 @@ interface HarnessOptions {
   readonly requestUpdate?: ServiceLauncherClient.ServiceLauncherClient["Service"]["requestUpdate"];
   readonly desktopAppUpdate?: DesktopAppUpdate.DesktopAppUpdate["Service"];
   readonly policy?: ManagedPolicyDocument;
+  readonly runningVersion?: string;
 }
 
 // Three full days before the test clock's start, so background staging runs.
@@ -170,7 +171,9 @@ const makeHarness = Effect.fn("test.make_self_update_harness")(function* (
     Effect.provide(NodeCrypto.layer),
   );
   yield* secrets.set("environment-uptime", alwaysOnHistory);
-  const selfUpdate = yield* ServerSelfUpdate.make().pipe(
+  const selfUpdate = yield* ServerSelfUpdate.make({
+    runningVersion: options.runningVersion ?? "1.0.0",
+  }).pipe(
     Effect.provideService(ServerSecretStore.ServerSecretStore, secrets),
     Effect.provideService(ProcessRunner.ProcessRunner, runner),
     Effect.provideService(ServiceLauncherClient.ServiceLauncherClient, launcher),
@@ -316,6 +319,20 @@ it.layer(NodeServices.layer)("server self update", (it) => {
       expect(urls.length).toBeGreaterThan(0);
       for (const url of urls)
         expect(url).toMatch(/^https:\/\/updates\.example\.com\/t3code\/v1\.[12]\.0\//);
+    }),
+  );
+
+  it.effect("keeps a custom build on custom releases from the mirror before staging", () =>
+    Effect.gen(function* () {
+      // The test environment has no T3CODE_RELEASE_BASE_URL.
+      const { selfUpdate, order } = yield* makeHarness({ runningVersion: "1.0.0-custom.1" });
+      expect(
+        (yield* selfUpdate.update({ targetVersion: "1.1.0" }).pipe(Effect.flip)).reason,
+      ).toContain("only installs");
+      expect(
+        (yield* selfUpdate.update({ targetVersion: "1.0.0-custom.2" }).pipe(Effect.flip)).reason,
+      ).toContain("T3CODE_RELEASE_BASE_URL");
+      expect(order).toEqual([]);
     }),
   );
 
