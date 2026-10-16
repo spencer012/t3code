@@ -61,6 +61,7 @@ import {
 } from "./routes.ts";
 
 export interface PairingConnectionInput {
+  readonly label?: string;
   readonly pairingUrl?: string;
   readonly host?: string;
   readonly pairingCode?: string;
@@ -165,13 +166,13 @@ const preparePairingRegistration = Effect.fn(
   const route = {
     target: new BearerConnectionTarget({
       environmentId: descriptor.environmentId,
-      label: descriptor.label,
+      label: input.label?.trim() || descriptor.label,
       connectionId,
     }),
     profile: new BearerConnectionProfile({
       connectionId,
       environmentId: descriptor.environmentId,
-      label: descriptor.label,
+      label: input.label?.trim() || descriptor.label,
       httpBaseUrl: target.httpBaseUrl,
       wsBaseUrl: target.wsBaseUrl,
     }),

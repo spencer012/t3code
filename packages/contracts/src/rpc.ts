@@ -1,4 +1,9 @@
 import {
+  SavedConnectionRespondInput,
+  SavedConnectionRespondResult,
+  SavedConnectionRequestError,
+} from "./savedConnectionRequest.ts";
+import {
   OrchestrationV2SearchThreadError,
   OrchestrationV2SearchThreadInput,
   OrchestrationV2SearchThreadResult,
@@ -733,6 +738,7 @@ export const WS_METHODS = {
   scheduledTasksDelete: "scheduledTasks.delete",
   scheduledTasksRunNow: "scheduledTasks.runNow",
   scheduledTasksRotateWebhookToken: "scheduledTasks.rotateWebhookToken",
+  savedConnectionsRespond: "savedConnections.respond",
   secretsAnswerRequest: "secrets.answerRequest",
   secretsStorePasted: "secrets.storePasted",
   agentFeedbackAnswerRequest: "agentFeedback.answerRequest",
@@ -2759,6 +2765,12 @@ const WsGuestShareListRpc = Rpc.make(WS_METHODS.guestShareList, {
   error: Schema.Union([OrchestrationV2GetShellSnapshotError, EnvironmentAuthorizationError]),
 });
 
+const WsSavedConnectionsRespondRpc = Rpc.make(WS_METHODS.savedConnectionsRespond, {
+  payload: SavedConnectionRespondInput,
+  success: SavedConnectionRespondResult,
+  error: Schema.Union([SavedConnectionRequestError, EnvironmentAuthorizationError]),
+});
+
 const WsSecretsAnswerRequestRpc = Rpc.make(WS_METHODS.secretsAnswerRequest, {
   payload: SecretRequestAnswerInput,
   error: Schema.Union([SecretRequestError, EnvironmentAuthorizationError]),
@@ -2928,6 +2940,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsSecretsAnswerRequestRpc,
   WsSecretsStorePastedRpc,
   WsAgentFeedbackAnswerRequestRpc,
+  WsSavedConnectionsRespondRpc,
   WsScheduledTasksListWebhookDeliveriesRpc,
   WsScheduledTasksGetWebhookDeliveryRpc,
   WsServerReportClientActivityRpc,

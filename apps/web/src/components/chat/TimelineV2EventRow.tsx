@@ -6,6 +6,7 @@ import { V2LifecycleRow } from "./V2LifecycleRow";
 import { FeedbackRequestCard } from "./FeedbackRequestCard";
 import { HandoffRequestCard } from "./HandoffRequestCard";
 import { LinkRequestCard } from "./LinkRequestCard";
+import { SavedConnectionRequestCard } from "./SavedConnectionRequestCard";
 import { SecretRequestCard } from "./SecretRequestCard";
 import { TimelineRowCtx, type TimelineRow } from "./timelineRowContext";
 
@@ -47,6 +48,15 @@ export function V2EventTimelineRow({ row }: { row: Extract<TimelineRow, { kind: 
           </button>
         ) : null}
       </WorkLogBlock>
+    );
+  }
+  if (item.type === "saved_connection_request") {
+    return (
+      <SavedConnectionRequestCard
+        environmentId={ctx.activeThreadEnvironmentId}
+        item={item}
+        visibility={visibility}
+      />
     );
   }
   if (item.type === "secret_request") {
