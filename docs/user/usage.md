@@ -42,6 +42,24 @@ Usage aggregates history across Codex, Claude Code, Grok Build, OpenCode, Antigr
   - Pure API-key accounts generally do not report subscription limits.
 - **Mobile widget**: Add the **Subscription usage** widget on iOS or Android to monitor Codex and Claude quotas from your home screen.
 
+## Read limits through MCP
+
+Agents and read-only MCP clients can call `t3_provider_usage_limits` to read this
+environment's provider and hub-account quota windows. Each window includes used and remaining
+percentages and any reported reset timestamp. `checkedAt` is when the quota was observed, and
+`ageSeconds` is its age at the result's `readAt`, when the MCP call read it.
+With no arguments, the tool returns cached readings without re-checking them. Limits refresh in
+the background only while a T3 Code window is open, so an unattended agent should pass
+`maxAgeSeconds` (at least 60): quota older than that is re-checked before the read.
+An elapsed reset timestamp does not prove that the provider has restored quota.
+
+`available` means the provider reported a snapshot, even if it contains no windows.
+`notReported` means no quota snapshot exists, `unavailable` means the account cannot report
+quota, and `error` means the latest published probe or hub read failed. Missing quota never
+means zero or unlimited. A failed check may leave an older successful reading
+available, so check its age. Account IDs are scoped to their provider instance or hub;
+the same account may appear in both. Credentials and raw diagnostic messages are omitted.
+
 ## Connect a CLIProxyAPI hub
 
 Open **Settings → Providers → Usage providers → Add hub**, choose the environment, and enter the hub URL and management key. Pools Codex, Claude, and Grok accounts under **Usage → Limits** (including Codex **Use reset**). Configure the provider's endpoint to the same URL if you want threads to display that hub's limits.

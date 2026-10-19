@@ -31,6 +31,9 @@ import { liveThreadShell } from "../../McpToolAccess.testkit.ts";
 import * as EnvironmentHandlers from "./handlers.ts";
 import { EnvironmentToolkit } from "./tools.ts";
 
+import * as ProviderUsageLimitsMcpService from "../../ProviderUsageLimitsMcpService.ts";
+import * as UsageLimitsService from "../../../usage/UsageLimitsService.ts";
+
 const environmentId = EnvironmentId.make("environment:preferences");
 const threadId = ThreadId.make("thread:preferences");
 const projectId = ProjectId.make("project:preferences");
@@ -43,6 +46,7 @@ const layerEnvironment = (overrides: {
   readonly settings?: typeof DEFAULT_SERVER_SETTINGS;
 }) =>
   Layer.mergeAll(
+    Layer.mock(ProviderUsageLimitsMcpService.ProviderUsageLimitsMcpService)({}),
     ThreadCommandExecutor.layer,
     Layer.succeed(McpInvocationContext.McpInvocationContext, {
       environmentId,
@@ -340,3 +344,61 @@ it.effect("t3_mcp_server_update with projectId switches the environment's server
     ),
   );
 });
+
+it.effect.each(["read-only", "wrong-environment", "missing-capability"] as const)(
+  "quota read handles %s callers",
+  (scenario) =>
+    Effect.gen(function* () {
+      const report = { readAt: "1970-01-01T00:00:00.000Z", providers: [], sources: [] };
+      const dependencies = Layer.mergeAll(
+        Layer.succeed(McpInvocationContext.McpInvocationContext, {
+          environmentId:
+            scenario === "wrong-environment" ? EnvironmentId.make("other") : environmentId,
+          requestNamespace: "client:quota",
+          thread: undefined,
+          client: { sessionId: "quota", label: "Quota client", access: "read-only" },
+          capabilities: new Set(
+            scenario === "missing-capability" ? [] : ["orchestration" as const],
+          ),
+          issuedAt: 0,
+        }),
+        Layer.mock(ThreadManagement.ThreadManagementService)({}),
+        Layer.mock(Environment.ServerEnvironment)({
+          getDescriptor: Effect.succeed({
+            environmentId,
+            label: "Test",
+            platform: { os: "linux", arch: "x64" },
+            serverVersion: "0.0.0",
+            capabilities: { repositoryIdentity: false },
+          }),
+        }),
+        Layer.mock(Settings.ServerSettingsService)({}),
+        Layer.mock(Projects.ProjectService)({}),
+        Layer.mock(SecretRequests.SecretRequests)({}),
+        Layer.mock(HostResources.HostResources)({}),
+        ThreadCommandExecutor.layer,
+        Layer.mock(UsageLimitsService.UsageLimitsService)({
+          read: () =>
+            scenario === "read-only"
+              ? Effect.succeed(report)
+              : Effect.die("unauthorized quota read"),
+        }),
+      );
+      const result = yield* Effect.gen(function* () {
+        const toolkit = yield* EnvironmentToolkit;
+        return yield* toolkit
+          .handle("t3_provider_usage_limits", {})
+          .pipe(Stream.unwrap, Stream.runCollect);
+      }).pipe(
+        Effect.provide(
+          McpToolAccess.HandlersLayer.layer(EnvironmentHandlers.layer).pipe(
+            Layer.provideMerge(ProviderUsageLimitsMcpService.layer),
+            Layer.provideMerge(dependencies),
+          ),
+        ),
+      );
+      expect(result.at(-1)?.result).toMatchObject(
+        scenario === "read-only" ? report : { code: "capability_denied" },
+      );
+    }),
+);
