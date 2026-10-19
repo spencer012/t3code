@@ -575,6 +575,48 @@ export const checkDatabaseFile = Effect.fn("checkDatabaseFile")(function* (
   );
 });
 
+// Custom releases recorded a since-removed ContinuousRecoveryIndex migration at ids main
+// later assigned. Forget it so the normal migrator applies main's migrations from there.
+const LEGACY_CONTINUOUS_RECOVERY_MIGRATION_IDS = [61, 65, 68, 73, 77] as const;
+
+const forgetContinuousRecoveryMigration = Effect.fn("forgetContinuousRecoveryMigration")(
+  function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const findLegacyId = Effect.gen(function* () {
+      const tables = yield* sql`
+        SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'effect_sql_migrations'
+      `;
+      if (tables.length === 0) return undefined;
+      const legacy = yield* sql<{ readonly migration_id: number }>`
+        SELECT migration_id FROM effect_sql_migrations
+        WHERE name = 'ContinuousRecoveryIndex'
+          AND migration_id IN ${sql.in(LEGACY_CONTINUOUS_RECOVERY_MIGRATION_IDS)}
+      `;
+      return legacy[0]?.migration_id;
+    });
+    // Read first: a transaction takes the write lock, which startup must not take for a no-op.
+    if ((yield* findLegacyId) === undefined) return;
+    yield* sql.withTransaction(
+      Effect.gen(function* () {
+        const legacyId = yield* findLegacyId;
+        if (legacyId === undefined) return;
+        const later = yield* sql<{ readonly count: number }>`
+          SELECT COUNT(*) AS count FROM effect_sql_migrations WHERE migration_id > ${legacyId}
+        `;
+        if ((later[0]?.count ?? 0) > 0) {
+          return yield* new Migrator.MigrationError({
+            kind: "BadState",
+            message:
+              "Cannot remove the custom continuation migration with unexpected later migrations.",
+          });
+        }
+        yield* sql`DROP INDEX IF EXISTS idx_v2_continuous_recovery`;
+        yield* sql`DELETE FROM effect_sql_migrations WHERE migration_id = ${legacyId}`;
+      }),
+    );
+  },
+);
+
 const run = Migrator.make({});
 
 export interface RunMigrationsOptions {
@@ -585,6 +627,9 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
   toMigrationInclusive,
 }: RunMigrationsOptions = {}) {
   const progress = yield* Effect.serviceOption(DatabaseMigrationProgress.DatabaseMigrationProgress);
+  if (toMigrationInclusive === undefined || toMigrationInclusive >= FIRST_V2_MIGRATION_ID) {
+    yield* forgetContinuousRecoveryMigration();
+  }
   const { latest: latestRecordedId, preview } = yield* checkMigrations(toMigrationInclusive);
   // The desktop waits past its readiness budget until the finished line follows this one.
   if (preview || latestRecordedId < (toMigrationInclusive ?? BUILD_MIGRATION_HEAD)) {
