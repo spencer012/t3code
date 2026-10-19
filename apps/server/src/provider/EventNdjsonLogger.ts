@@ -390,7 +390,6 @@ export function boundProviderEventForLogging(event: unknown): unknown {
   } catch {
     return { redacted: true };
   }
-
 }
 
 const writeBatchedMessages = Effect.fnUntraced(function* (
