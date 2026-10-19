@@ -359,6 +359,43 @@ export const hasPendingMigrations = Effect.fn("hasPendingMigrations")(function* 
   return (row?.latestId ?? 0) < latestMigrationId || (row?.previewRows ?? 0) > 0;
 });
 
+// Custom releases recorded a since-removed ContinuousRecoveryIndex migration at ids main
+// later assigned. Forget it so the normal migrator applies main's migrations from there.
+const LEGACY_CONTINUOUS_RECOVERY_MIGRATION_IDS = [61, 65, 68, 73, 77] as const;
+
+const forgetContinuousRecoveryMigration = Effect.fn("forgetContinuousRecoveryMigration")(
+  function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql.withTransaction(
+      Effect.gen(function* () {
+        const tables = yield* sql`
+          SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'effect_sql_migrations'
+        `;
+        if (tables.length === 0) return;
+        const legacy = yield* sql<{ readonly migration_id: number }>`
+          SELECT migration_id FROM effect_sql_migrations
+          WHERE name = 'ContinuousRecoveryIndex'
+            AND migration_id IN ${sql.in(LEGACY_CONTINUOUS_RECOVERY_MIGRATION_IDS)}
+        `;
+        const legacyId = legacy[0]?.migration_id;
+        if (legacyId === undefined) return;
+        const later = yield* sql<{ readonly count: number }>`
+          SELECT COUNT(*) AS count FROM effect_sql_migrations WHERE migration_id > ${legacyId}
+        `;
+        if ((later[0]?.count ?? 0) > 0) {
+          return yield* new Migrator.MigrationError({
+            kind: "BadState",
+            message:
+              "Cannot remove the custom continuation migration with unexpected later migrations.",
+          });
+        }
+        yield* sql`DROP INDEX IF EXISTS idx_v2_continuous_recovery`;
+        yield* sql`DELETE FROM effect_sql_migrations WHERE migration_id = ${legacyId}`;
+      }),
+    );
+  },
+);
+
 const run = Migrator.make({});
 
 export interface RunMigrationsOptions {
@@ -377,6 +414,7 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
   // The reconcile takes the write lock; CLI startup must not contend with the server for a no-op.
   const previewMigrations = includesV2 && hasPending ? yield* reconcileV2PreviewMigration() : [];
   if (includesV2) {
+    if (hasPending) yield* forgetContinuousRecoveryMigration();
     yield* assertV2MigrationsCanRun(toMigrationInclusive);
   }
   const sql = yield* SqlClient.SqlClient;
