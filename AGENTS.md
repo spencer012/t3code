@@ -109,3 +109,9 @@ Correct outdated guidance in place. Most changes need no new docs.
 
 - Keep `docs/internals/` for durable decisions, cross-component constraints and traps the code can't explain. Link to source. Skip field lists, control flow, file catalogs and PR summaries. Comment only on a constraint the code cannot show (1–4 lines).
 - `docs/user/` helps users accomplish tasks. Maintainer runbooks belong in `docs/operations/`. Track work in issues or project items. Keep plans, research and scratch files outside the worktree.
+
+## This fork
+
+- For this fork, update `CHANGES.md` for each local customization. Record the intended behavior and priorities for resolving future merge conflicts. Keep plans and scratch notes out of it.
+- For this fork, when the developer requests a new feature, first rebase `custom` onto the latest `upstream/main` (the official T3 Code repository) unless they explicitly say not to. Also rebase before making any other change (including builds and releases, but not for questions alone) when the last rebase was more than 12 hours ago. Follow the [Git workflow](CHANGES.md#git-workflow-for-this-checkout) in `CHANGES.md`. If the checkout is dirty, ask instead of rebasing.
+- This fork is published. Never commit personal or deployment details: names, email addresses, IP addresses (including private LAN ranges), hostnames, VM or container names, machine-specific paths, or paths into private repositories. Deployment-specific values come from environment variables or gitignored files at build and run time. Tests and docs use placeholders such as `mirror.example`, `example.com`, or `192.0.2.x`. Record deployments and their rollback details outside this repository, not in `CHANGES.md`.
