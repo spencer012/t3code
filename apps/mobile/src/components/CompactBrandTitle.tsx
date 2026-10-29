@@ -1,6 +1,5 @@
 import { CUSTOM_APP_DISPLAY_NAME } from "@t3tools/shared/customBuild";
 import { NATIVE_WORKSPACE_COLUMNS_SUPPORTED } from "../native/NativeWorkspaceColumns";
-import Constants from "expo-constants";
 import { useGT } from "gt-react-native";
 import { useState } from "react";
 import { Platform, View } from "react-native";
@@ -27,15 +26,13 @@ export function CompactBrandTitle(
   } = {},
 ) {
   const gt = useGT();
-  const stageLabel = resolveMobileStageLabel(Constants.expoConfig?.extra?.appVariant);
   const titleOffset = brandTitleOffset();
   const { scale } = useAndroidControlSizing();
   const [availableWidth, setAvailableWidth] = useState<number | null>(null);
   // Measured only while the badge shows, so hiding it does not make it look like it fits.
   const [fullWidth, setFullWidth] = useState<number | null>(null);
   const showStage =
-    stageLabel !== null &&
-    (!props.fit || availableWidth === null || fullWidth === null || fullWidth <= availableWidth);
+    !props.fit || availableWidth === null || fullWidth === null || fullWidth <= availableWidth;
 
   const title = (
     <View
@@ -90,11 +87,7 @@ export function CompactBrandTitle(
   return props.fit ? (
     <View
       className="min-w-0 flex-1 flex-row items-center"
-      onLayout={
-        stageLabel !== null
-          ? (event) => setAvailableWidth(event.nativeEvent.layout.width)
-          : undefined
-      }
+      onLayout={(event) => setAvailableWidth(event.nativeEvent.layout.width)}
     >
       {title}
     </View>
