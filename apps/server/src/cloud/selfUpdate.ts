@@ -229,8 +229,6 @@ export const make = Effect.fn("cloud.server_self_update.make")(function* (
       );
     }
 
-    const unsafeCrossing = crossesTrackUnsafely(input);
-    if (unsafeCrossing !== null) return yield* failWith(unsafeCrossing);
     const targetVersion = input.targetVersion.trim();
     if (!isExactServiceVersion(targetVersion)) {
       return yield* failWith(`'${targetVersion}' is not an exact t3 version.`);
@@ -242,6 +240,8 @@ export const make = Effect.fn("cloud.server_self_update.make")(function* (
       releaseBaseUrl,
     });
     if (violation !== undefined) return yield* failWith(violation);
+    const unsafeCrossing = crossesTrackUnsafely(input);
+    if (unsafeCrossing !== null) return yield* failWith(unsafeCrossing);
     // The pinned runtime lock serializes preparation. A click can wait for staging, but only
     // one request may hand off to the launcher.
     const stageOnly = input.stageOnly === true;
