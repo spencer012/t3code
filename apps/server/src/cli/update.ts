@@ -491,6 +491,8 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
   readonly allowDowngrade: boolean;
   readonly assumeYes: boolean;
   readonly githubToken?: string | undefined;
+  /** The build doing the update. Decides the custom release policy. */
+  readonly runningVersion?: string;
 }) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -504,7 +506,7 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
   const mirror = managedUpdateMirror(policy.document);
   const githubToken = resolveGithubToken(input.githubToken, environment);
 
-  const currentVersion = packageJson.version;
+  const currentVersion = input.runningVersion ?? packageJson.version;
   const releaseBaseUrl =
     mirror?.feedUrl ?? (environment[CLI_RELEASE_BASE_URL_ENV]?.trim() || undefined);
   const channel = input.channel ?? cliReleaseChannelOf(currentVersion);
