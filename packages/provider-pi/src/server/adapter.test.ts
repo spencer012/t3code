@@ -2920,6 +2920,22 @@ describe("PiAdapter", () => {
   );
 
   piTest(
+    "joins a select choice and its typed note into one dialog value",
+    Effect.gen(function* () {
+      const { fake, harness, thread } = yield* openPi();
+      yield* thread.startTurn("Hello pi");
+      yield* fake.takeRequest("prompt");
+      yield* fake.emit(pi.select("ui-select-note", "Pick a tag", ["stable", ""]));
+      const item = yield* awaitItem(harness, "user_input_request", (i) => i.status === "waiting");
+      yield* harness.session.respondToRuntimeRequest({
+        requestId: item.requestId,
+        answers: { [item.questions[0]!.id]: ["stable", "pin it"] },
+      });
+      assert.equal((yield* fake.takeRequest("extension_ui_response"))["value"], "stable\n\npin it");
+    }),
+  );
+
+  piTest(
     "renders an ask_user_question select from the tool call's structured question",
     Effect.gen(function* () {
       const { fake, harness, thread } = yield* openPi();

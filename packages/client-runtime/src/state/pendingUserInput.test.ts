@@ -32,13 +32,54 @@ const nativeChoiceQuestion = {
 } as const;
 
 describe("resolvePendingUserInputAnswer", () => {
-  it("prefers a custom answer over selected options", () => {
+  it("preserves exact editor text, including a deliberately cleared answer", () => {
+    const question = { ...singleSelectQuestion, initialAnswer: "  Proposed message\n" };
+    expect(resolvePendingUserInputAnswer(question, { customAnswer: question.initialAnswer })).toBe(
+      question.initialAnswer,
+    );
+    expect(resolvePendingUserInputAnswer(question, { customAnswer: "  Edited message\n\n" })).toBe(
+      "  Edited message\n\n",
+    );
+    expect(resolvePendingUserInputAnswer(question, { customAnswer: "" })).toBe("");
+    expect(resolvePendingUserInputAnswer(question, { customAnswer: " \n" })).toBe(" \n");
     expect(
-      resolvePendingUserInputAnswer(singleSelectQuestion, {
-        selectedOptionValues: ["Orchestration-first"],
-        customAnswer: "Keep the existing envelope for one release",
-      }),
-    ).toBe("Keep the existing envelope for one release");
+      setPendingUserInputCustomAnswer(
+        question,
+        { selectedOptionValues: ["Orchestration-first"] },
+        "",
+      ),
+    ).toEqual({ customAnswer: "", selectedOptionValues: ["Orchestration-first"] });
+  });
+
+  it("sends typed text as a note after the selected options", () => {
+    const typed = setPendingUserInputCustomAnswer(
+      singleSelectQuestion,
+      { selectedOptionValues: ["Orchestration-first"] },
+      " Keep the existing envelope for one release ",
+    );
+    expect(
+      isPendingUserInputOptionSelected(singleSelectQuestion, typed, "Orchestration-first"),
+    ).toBe(true);
+    expect(resolvePendingUserInputAnswer(singleSelectQuestion, typed)).toEqual([
+      "Orchestration-first",
+      "Keep the existing envelope for one release",
+    ]);
+    const reselected = togglePendingUserInputOptionSelection(
+      singleSelectQuestion,
+      typed,
+      "Node.js",
+    );
+    expect(resolvePendingUserInputAnswer(singleSelectQuestion, reselected)).toEqual([
+      "Node.js",
+      "Keep the existing envelope for one release",
+    ]);
+    const multiSelect = { ...singleSelectQuestion, multiSelect: true };
+    expect(
+      resolvePendingUserInputAnswer(
+        multiSelect,
+        togglePendingUserInputOptionSelection(multiSelect, reselected, "Orchestration-first"),
+      ),
+    ).toEqual(["Node.js", "Orchestration-first", "Keep the existing envelope for one release"]);
   });
 
   it("lets an optional text question stay blank", () => {

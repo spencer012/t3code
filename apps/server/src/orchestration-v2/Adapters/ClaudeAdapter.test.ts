@@ -852,6 +852,34 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
     });
   });
 
+  it("sends typed text beside selected AskUserQuestion options as annotation notes", () => {
+    const questions = [
+      { id: "Which approach?", options: [{ label: "Simple" }, { label: "Safe" }] },
+      { id: "Deploy now?", options: [{ label: "Yes" }, { label: "No" }] },
+    ];
+    const respond = (answers: Record<string, unknown>) =>
+      ClaudeAdapter.claudeSdkUserInputResponse(questions, answers);
+    assert.deepEqual(respond({ "Which approach?": ["Simple", "Safe"], "Deploy now?": "Yes" }), {
+      answers: { "Which approach?": "Simple, Safe", "Deploy now?": "Yes" },
+    });
+    assert.deepEqual(respond({ "Deploy now?": "Only after the migration" }), {
+      answers: { "Deploy now?": "Only after the migration" },
+    });
+    assert.deepEqual(
+      respond({
+        "Which approach?": ["Simple", "Safe", "Start with Simple"],
+        "Deploy now?": ["No", "Wait for CI"],
+      }),
+      {
+        answers: { "Which approach?": "Simple, Safe", "Deploy now?": "No" },
+        annotations: {
+          "Which approach?": { notes: "Start with Simple" },
+          "Deploy now?": { notes: "Wait for CI" },
+        },
+      },
+    );
+  });
+
   it.each([
     {
       name: "read-only fullAccess never",

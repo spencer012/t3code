@@ -88,6 +88,18 @@ describe("OpenCode ACP question form", () => {
     });
   });
 
+  it("sends a choice with typed text as the choice plus a companion note", () => {
+    const form = extractOpenCodeElicitationForm(
+      request({ q0: colorQuestion, q0_custom: colorCompanion }),
+    );
+
+    expect(form?.respond({ q0: ["blue", "but darker"] })).toEqual({
+      action: "accept",
+      content: { q0: "blue", q0_custom: "Blue\n\nbut darker" },
+    });
+    expect(form?.respond({ q0: ["red", "blue"] })).toEqual({ action: "cancel" });
+  });
+
   it.each([
     ["a text-only form", { q0: { type: "string", title: "Name", description: "Who?" } }],
     ["a multi-select choice", { q0: multiColorQuestion, q0_custom: multiColorCompanion }],
