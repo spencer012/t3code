@@ -375,6 +375,34 @@ describe("ClaudeAdapterV2 runtime query policy", () => {
     assert.equal(nonblocking({ MCP_CONNECTION_NONBLOCKING: "1" }, true), "1");
   });
 
+  it("sends typed text beside selected AskUserQuestion options as annotation notes", () => {
+    const questions = [
+      { id: "Which approach?", options: [{ label: "Simple" }, { label: "Safe" }] },
+      { id: "Deploy now?", options: [{ label: "Yes" }, { label: "No" }] },
+    ];
+    const respond = (answers: Record<string, unknown>) =>
+      ClaudeAdapterV2.claudeSdkUserInputResponse(questions, answers);
+    assert.deepEqual(respond({ "Which approach?": ["Simple", "Safe"], "Deploy now?": "Yes" }), {
+      answers: { "Which approach?": "Simple, Safe", "Deploy now?": "Yes" },
+    });
+    assert.deepEqual(respond({ "Deploy now?": "Only after the migration" }), {
+      answers: { "Deploy now?": "Only after the migration" },
+    });
+    assert.deepEqual(
+      respond({
+        "Which approach?": ["Simple", "Safe", "Start with Simple"],
+        "Deploy now?": ["No", "Wait for CI"],
+      }),
+      {
+        answers: { "Which approach?": "Simple, Safe", "Deploy now?": "No" },
+        annotations: {
+          "Which approach?": { notes: "Start with Simple" },
+          "Deploy now?": { notes: "Wait for CI" },
+        },
+      },
+    );
+  });
+
   it("maps canonical read-only never policy to Claude dontAsk with read-only tools", () => {
     const queryPolicy = ClaudeAdapterV2.claudeRuntimeQueryPolicyForRuntimePolicy(
       ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({

@@ -20,7 +20,7 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import { useRef, useState, type RefObject, type SetStateAction } from "react";
+import { useRef, useState, type SetStateAction } from "react";
 import { useShallow } from "zustand/react/shallow";
 import {
   type ComposerThreadDraftState,
@@ -41,19 +41,13 @@ import {
   type PendingUserInputDraftAnswer,
 } from "@t3tools/client-runtime/state/pending-user-input";
 import {
-  carryDisplacedCustomAnswerIntoPrompt,
-  withdrawDisplacedCustomAnswerFromPrompt,
   derivePendingUserInputProgress,
   answerContextRecords,
   projectPendingUserInputAnswer,
-  threadContextsReferencedByAnswer,
 } from "../../pendingUserInput";
 import {
-  changeQuestionAttachmentPreparation,
   hasActiveVoiceInputForQuestionRequest,
-  moveDraftAttachments,
   questionAttachmentDraftId,
-  setQuestionAttachmentsAside,
   usePendingUserInputAnswers,
   usePendingUserInputQuestionIndex,
   useQuestionAttachmentPreparation,
@@ -67,10 +61,6 @@ import { readEnvironmentScope } from "../../state/session";
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
-import { toastManager } from "../ui/toast";
-
-import type { ChatComposerHandle } from "./ChatComposer";
-import { returnPreparingComposerImagesFromThread } from "./preparingComposerImages";
 
 const EMPTY_PENDING_USER_INPUT_ANSWERS: Record<string, PendingUserInputDraftAnswer> = {};
 const NO_PENDING_REQUESTS = { approvals: [], userInputs: [] } as const;
@@ -246,7 +236,6 @@ function makePendingCustomAnswerSetter(input: {
   readonly activePendingUserInput: PendingUserInput | null;
   readonly activePendingRequestKey: string;
   readonly writePrompt: (prompt: string) => void;
-  readonly withdrawRestoredAnswer: (questionId: string, value: string) => void;
   readonly setPendingUserInputAnswersByRequestId: (
     update: SetStateAction<Record<string, Record<string, PendingUserInputDraftAnswer>>>,
   ) => void;
@@ -261,7 +250,6 @@ function makePendingCustomAnswerSetter(input: {
       return;
     }
     input.writePrompt(value);
-    input.withdrawRestoredAnswer(questionId, value);
     input.setPendingUserInputAnswersByRequestId((existing) => ({
       ...existing,
       [activePendingRequestKey]: {
@@ -283,9 +271,7 @@ export function usePendingThreadRequests(input: {
   readonly serverProjection: ThreadStructure | null;
   readonly supportsQuestionAttachments: boolean;
   readonly composerDraftTarget: ScopedThreadRef | DraftId;
-  readonly setComposerDraftPrompt: (target: ScopedThreadRef | DraftId, prompt: string) => void;
   readonly promptRef: { current: string };
-  readonly composerRef: RefObject<ChatComposerHandle | null>;
   readonly setThreadError: (threadId: ThreadId, error: string | null) => void;
 }) {
   const {
@@ -294,9 +280,7 @@ export function usePendingThreadRequests(input: {
     serverProjection,
     supportsQuestionAttachments,
     composerDraftTarget,
-    setComposerDraftPrompt,
     promptRef,
-    composerRef,
     setThreadError,
   } = input;
   const respondToThreadApproval = useOrchestrationCommand(threadEnvironment.respondToApproval, {
@@ -309,20 +293,6 @@ export function usePendingThreadRequests(input: {
     reportFailure: false,
   });
   const userInputResponsesInFlight = useRef(new Set<string>());
-  // In the order the text went into the thread draft, which is how a copy is found again.
-  const displacedAnswers = useRef<
-    Array<{
-      readonly draft: string;
-      readonly key: string;
-      readonly text: string;
-      readonly attachmentIds: ReadonlyArray<string>;
-    }>
-  >([]);
-  // This hook outlives a thread switch, and each thread has its own draft.
-  const displacedDraftKey =
-    typeof composerDraftTarget === "string"
-      ? composerDraftTarget
-      : `${composerDraftTarget.environmentId}:${composerDraftTarget.threadId}`;
   const [respondingRequestIds, setRespondingRequestIds] = useState<RuntimeRequestId[]>([]);
   const [respondingUserInputRequestIds, setRespondingUserInputRequestIds] = useState<
     RuntimeRequestId[]
@@ -545,64 +515,6 @@ export function usePendingThreadRequests(input: {
     if (!activePendingUserInput) {
       return false;
     }
-    // The option replaces the custom answer. Anything typed there is the user's text, so it
-    // goes back to the thread draft instead of vanishing, with what was attached to it.
-    const displacedAnswer =
-      readPendingUserInputDraft(draftScope).activePendingDraftAnswers[questionId]?.customAnswer;
-    const currentPrompt =
-      useComposerDraftStore.getState().getComposerDraft(composerDraftTarget)?.prompt ?? "";
-    const nextPrompt = carryDisplacedCustomAnswerIntoPrompt(currentPrompt, displacedAnswer);
-    const questionTarget = activeThreadId
-      ? questionAttachmentDraftId(
-          environmentId,
-          activeThreadId,
-          activePendingUserInput.requestId,
-          questionId,
-        )
-      : null;
-    // The answer can be attachments alone, so they leave the question with or without text.
-    // Without room for them the option is not taken: they would be sent with it.
-    const attachmentIds =
-      activeThreadId && questionTarget
-        ? setQuestionAttachmentsAside(questionTarget, composerDraftTarget, {
-            environmentId,
-            threadId: activeThreadId,
-          })
-        : [];
-    if (attachmentIds === null) {
-      toastManager.add({
-        type: "error",
-        title: m(msg("The attachment limit has been reached.")),
-        data: { threadRef: activeThreadId ? { environmentId, threadId: activeThreadId } : null },
-      });
-      return false;
-    }
-    if (nextPrompt !== currentPrompt) {
-      setComposerDraftPrompt(composerDraftTarget, nextPrompt);
-      displacedAnswers.current.push({
-        draft: displacedDraftKey,
-        key: `${activePendingRequestKey}:${questionId}`,
-        text: displacedAnswer ?? "",
-        attachmentIds,
-      });
-      toastManager.add({
-        type: "info",
-        title: m(msg("Your typed text was set aside")),
-        description: m(msg("It will be back in the composer once the question is answered.")),
-        data: { threadRef: activeThreadId ? { environmentId, threadId: activeThreadId } : null },
-      });
-      if (questionTarget) {
-        const store = useComposerDraftStore.getState();
-        store.addThreadContexts(
-          composerDraftTarget,
-          threadContextsReferencedByAnswer(
-            displacedAnswer ?? "",
-            store.getComposerDraft(questionTarget)?.threadContexts ?? [],
-          ),
-          { appendReference: false },
-        );
-      }
-    }
     setPendingUserInputAnswersByRequestId((existing) => {
       const question = activePendingUserInput.questions.find((entry) => entry.id === questionId);
       if (!question) {
@@ -621,8 +533,6 @@ export function usePendingThreadRequests(input: {
         },
       };
     });
-    promptRef.current = "";
-    composerRef.current?.resetCursorState({ cursor: 0 });
     return true;
   };
   const onSelectActivePendingUserInputOptionStable = useStableCallback(
@@ -632,55 +542,10 @@ export function usePendingThreadRequests(input: {
   const writePrompt = useStableCallback((prompt: string) => {
     promptRef.current = prompt;
   });
-  // Undo can put set-aside text back into the answer; left in the draft too, it is sent twice.
-  const withdrawRestoredAnswer = useStableCallback((questionId: string, value: string) => {
-    const key = `${activePendingRequestKey}:${questionId}`;
-    const entries = displacedAnswers.current;
-    const index = entries.findLastIndex(
-      (entry) =>
-        entry.draft === displacedDraftKey &&
-        entry.key === key &&
-        entry.text.trim() === value.trim(),
-    );
-    const displaced = entries[index];
-    if (displaced === undefined) return;
-    const later = entries
-      .slice(index + 1)
-      .filter((entry) => entry.draft === displaced.draft)
-      .map((entry) => entry.text);
-    displacedAnswers.current = entries.filter((entry) => entry !== displaced);
-    const currentPrompt =
-      useComposerDraftStore.getState().getComposerDraft(composerDraftTarget)?.prompt ?? "";
-    const nextPrompt = withdrawDisplacedCustomAnswerFromPrompt(
-      currentPrompt,
-      displaced.text,
-      later,
-    );
-    if (nextPrompt !== currentPrompt) setComposerDraftPrompt(composerDraftTarget, nextPrompt);
-    if (activeThreadId && activePendingUserInput && displaced.attachmentIds.length > 0) {
-      const questionTarget = questionAttachmentDraftId(
-        environmentId,
-        activeThreadId,
-        activePendingUserInput.requestId,
-        questionId,
-      );
-      const ids = new Set(displaced.attachmentIds);
-      const moved = moveDraftAttachments(composerDraftTarget, questionTarget, ids);
-      for (const id of moved) ids.delete(id);
-      // Images set aside while preparing finish, or are still preparing, in the thread draft.
-      if (ids.size > 0) {
-        const thread = { environmentId, threadId: activeThreadId };
-        for (const id of moveDraftAttachments(thread, questionTarget, ids)) ids.delete(id);
-        const preparing = returnPreparingComposerImagesFromThread(thread, questionTarget, ids);
-        changeQuestionAttachmentPreparation(questionTarget, preparing.length);
-      }
-    }
-  });
   const onChangeActivePendingUserInputCustomAnswer = makePendingCustomAnswerSetter({
     activePendingUserInput,
     activePendingRequestKey,
     writePrompt,
-    withdrawRestoredAnswer,
     setPendingUserInputAnswersByRequestId,
   });
 

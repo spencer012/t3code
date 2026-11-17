@@ -4289,6 +4289,36 @@ describe("PiAdapterV2", () => {
     }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
+  it.effect("joins a select choice and its typed note into one dialog value", () =>
+    Effect.gen(function* () {
+      const fake = yield* makeFakePi;
+      const { runtime, takeEvent } = yield* openRuntime(fake);
+      yield* runtime.ensureThread({
+        threadId: THREAD_ID,
+        modelSelection: modelSelection("default"),
+        runtimePolicy,
+      });
+      yield* fake.emit({
+        type: "extension_ui_request",
+        id: "ui-select-note",
+        method: "select",
+        title: "Pick a tag",
+        options: ["stable", ""],
+      });
+      const event = yield* takeEvent(
+        (next) => next.type === "turn_item.updated" && next.turnItem.type === "user_input_request",
+      );
+      if (event.type !== "turn_item.updated" || event.turnItem.type !== "user_input_request") {
+        return assert.fail("expected a user input request");
+      }
+      yield* runtime.respondToRuntimeRequest({
+        requestId: event.turnItem.requestId,
+        answers: { "ui-select-note": ["stable", "pin it"] },
+      });
+      assert.equal((yield* fake.takeRequest("extension_ui_response"))["value"], "stable\n\npin it");
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
+  );
+
   it.effect("renders an ask_user_question select from the tool call's structured question", () =>
     Effect.gen(function* () {
       const fake = yield* makeFakePi;
