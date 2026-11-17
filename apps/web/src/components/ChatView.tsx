@@ -895,7 +895,6 @@ export default function ChatView(props: ChatViewProps) {
       ? (draft.modelSelectionByProvider[draft.activeProvider] ?? null)
       : null;
   });
-  const setComposerDraftPrompt = useComposerDraftStore((store) => store.setPrompt);
   const setDraftThreadContext = useComposerDraftStore((store) => store.setDraftThreadContext);
   const composerImagesRef = useRef<ComposerImageAttachment[]>([]);
   const composerFilesRef = useRef<ComposerFileAttachment[]>([]);
@@ -1728,9 +1727,7 @@ export default function ChatView(props: ChatViewProps) {
     pendingRequests: serverPendingRequests,
     supportsQuestionAttachments,
     composerDraftTarget,
-    setComposerDraftPrompt,
     promptRef,
-    composerRef,
     setThreadError,
   });
   const [heldApprovalRequestIds, setHeldApprovalRequestIds] = useState<ReadonlySet<string>>(
