@@ -262,6 +262,10 @@
     "./saved-connection-request": {
       "types": "./src/savedConnectionRequest.ts",
       "default": "./src/savedConnectionRequest.ts"
+    },
+    "./model-viewer": {
+      "types": "./src/modelViewer.ts",
+      "default": "./src/modelViewer.ts"
     }
   },
   "scripts": {
