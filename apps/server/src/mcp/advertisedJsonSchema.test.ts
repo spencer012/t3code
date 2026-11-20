@@ -6,6 +6,7 @@ import { advertisedJsonSchema } from "./advertisedJsonSchema.ts";
 import { EnvironmentToolkit } from "./toolkits/environment/tools.ts";
 import { OrchestratorToolkit } from "./toolkits/orchestrator/tools.ts";
 import { ProjectToolkit } from "./toolkits/project/tools.ts";
+import { SavedConnectionsToolkit } from "./toolkits/savedConnections/tools.ts";
 import { ThreadToolkit } from "./toolkits/thread/tools.ts";
 import { ThemeToolkit } from "./toolkits/theme/tools.ts";
 
@@ -139,9 +140,15 @@ it("advertises null for t3_queue beforeRunId, which moves a queued message to th
 });
 
 // Schema.Number adds an "Infinity" | "-Infinity" | "NaN" branch, so an agent sending "300" reads it as refused.
-it("advertises usage freshness as a plain number with its minimum", () => {
+it("advertises finite numeric inputs as plain numbers", () => {
   expect(advertisedJsonSchema(EnvironmentToolkit.tools.t3_provider_usage_limits)).toEqual({
     type: "object",
     properties: { maxAgeSeconds: { type: "number", minimum: 60 } },
   });
+  for (const tool of Object.values(SavedConnectionsToolkit.tools)) {
+    const waitMs = (advertisedJsonSchema(tool) as { properties: { waitMs: object } }).properties
+      .waitMs;
+    expect(waitMs).toMatchObject({ type: "number" });
+    expect(waitMs).not.toHaveProperty("anyOf");
+  }
 });
