@@ -15,6 +15,7 @@ import {
   type FilePreviewDecodeError,
   isFilePreviewDecodeError,
   filePreviewKind,
+  modelDependencyPath,
   officePreviewKind,
   FILE_TEXT_PREVIEW_MAX_BYTES,
 } from "@t3tools/shared/filePreview";
@@ -38,7 +39,7 @@ import { createPortal } from "react-dom";
 import { type MessageResolver } from "~/i18n/messages";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 
-import { useAssetUrlRefresh } from "~/assets/assetUrls";
+import { useAssetUrlCreator, useAssetUrlRefresh } from "~/assets/assetUrls";
 import { textDirection } from "~/textDirection";
 import ChatMarkdown from "~/components/ChatMarkdown";
 import { maskMarkdownFrontmatter } from "@t3tools/shared/markdownFrontmatter";
@@ -83,6 +84,8 @@ const MermaidFilePreview = lazy(() =>
 );
 
 const SourcePreview = lazy(() => import("./ReadOnlySourcePreview"));
+
+const ModelFilePreview = lazy(() => import("./ModelFilePreview"));
 
 const STALE_URL_MS = 5 * 60_000;
 
@@ -227,6 +230,17 @@ export function AttachmentFilePreview(props: {
     props.file ? null : resource,
   );
   const prepareDownload = useAssetUrlRefresh(props.asset?.environmentId ?? null, downloadResource);
+  const createAssetUrl = useAssetUrlCreator(props.asset?.environmentId ?? null);
+  // Only a host file has a folder to load a glTF's buffers and textures from.
+  const resolveModelDependency =
+    resource?._tag === "media-file"
+      ? (uri: string) =>
+          createAssetUrl({
+            ...resource,
+            path: modelDependencyPath(resource.path, uri),
+            disposition: "attachment",
+          })
+      : undefined;
   const [saving, setSaving] = useState(false);
   const [attaching, setAttaching] = useState(false);
   const [localUrl, setLocalUrl] = useState<{ file: Blob; url: string } | null>(null);
@@ -504,6 +518,15 @@ export function AttachmentFilePreview(props: {
   ) : kind === "font" ? (
     <Suspense fallback={<FileSurfaceLoading />}>
       <FontFilePreview src={url} name={props.name} onLoad={handleViewerLoad} />
+    </Suspense>
+  ) : kind === "model" ? (
+    <Suspense fallback={<FileSurfaceLoading />}>
+      <ModelFilePreview
+        key={url}
+        src={url}
+        name={props.name}
+        resolveDependency={resolveModelDependency}
+      />
     </Suspense>
   ) : officeKind ? (
     <Suspense fallback={<FileSurfaceLoading />}>
