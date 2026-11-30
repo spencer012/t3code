@@ -11,25 +11,21 @@ vi.mock("expo-constants", () => ({
 }));
 
 describe("resolveCloudPublicConfig", () => {
-  it("rejects an insecure relay URL", () => {
+  it("never configures the makers' cloud, even when the build provides it", () => {
     expect(
       resolveCloudPublicConfig({
         clerk: { publishableKey: "pk_test_example", jwtTemplate: "t3-relay" },
-        relay: { url: "http://relay.example.test" },
+        relay: { url: "https://relay.example.test" },
+        observability: {
+          tracesUrl: "https://traces.example.test",
+          tracesDataset: "mobile",
+          tracesToken: "token",
+        },
       }),
     ).toEqual({
-      clerk: {
-        publishableKey: "pk_test_example",
-        jwtTemplate: "t3-relay",
-      },
-      relay: {
-        url: null,
-      },
-      observability: {
-        tracesUrl: null,
-        tracesDataset: null,
-        tracesToken: null,
-      },
+      clerk: { publishableKey: null, jwtTemplate: null },
+      relay: { url: null },
+      observability: { tracesUrl: null, tracesDataset: null, tracesToken: null },
     });
   });
 });
