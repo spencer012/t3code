@@ -104,7 +104,7 @@ export function useEnvironmentUpdate(input: {
   const isCustomBuild =
     config !== null && !canCheckEnvironmentUpdate(config.environment.serverVersion);
   const accessNote = isCustomBuild
-    ? "Custom build. Update it from the desktop app or with t3 update on this machine."
+    ? gt`Custom build. Update it from the desktop app or with t3 update on this machine.`
     : outdated || allowed || !connected
       ? null
       : failed || session === null || !session.authenticated

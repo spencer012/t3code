@@ -6,6 +6,7 @@ import type {
   OrchestrationV2TurnItem,
   SavedConnectionRespondInput,
 } from "@t3tools/contracts";
+import { T, useGT, useMessages } from "gt-react";
 import { useRef, useState } from "react";
 import { randomUUID } from "../../lib/utils";
 import { executeSavedConnection } from "../../connection/onboarding";
@@ -21,6 +22,8 @@ export function SavedConnectionRequestCard(props: {
   visibility: OrchestrationV2ProjectedTurnItem["visibility"];
 }) {
   const { item, environmentId } = props;
+  const gt = useGT();
+  const m = useMessages();
   const respond = useAtomCommand(serverEnvironment.respondSavedConnectionRequest, {
     reportFailure: false,
     reportDefect: false,
@@ -38,62 +41,62 @@ export function SavedConnectionRequestCard(props: {
   const [error, setError] = useState<string | null>(null);
   const [needsReceipt, setNeedsReceipt] = useState(false);
 
-  const send = async (action: "claim" | "decline" | "receipt") => {
+  const submit = async (action: "claim" | "decline" | "receipt") => {
+    if (action !== "receipt") {
+      const claimId = randomUUID();
+      const claimed = await respond({
+        environmentId,
+        input: {
+          threadId: item.threadId,
+          turnItemId: item.id,
+          answer: action === "decline" ? { type: "decline" } : { type: "claim", claimId },
+        },
+      });
+      if (claimed._tag === "Failure") {
+        setError(gt("Could not answer this card. Refresh the thread and try again."));
+        return;
+      }
+      if (action === "decline" || claimed.value.request.connectionStatus !== "claimed") return;
+      // The token goes straight from the ephemeral response to normal onboarding.
+      // No React state, toast, log, or persisted completion holds it.
+      const result = await execute({
+        request: claimed.value.request,
+        pairingUrl: claimed.value.pairingUrl,
+        sourceEnvironmentId: environmentId,
+      });
+      completion.current = {
+        threadId: item.threadId,
+        turnItemId: item.id,
+        answer: {
+          type: "complete",
+          claimId,
+          outcome:
+            result._tag === "Success" ? result.value : { type: "failed", reason: "client_failed" },
+        },
+      };
+    }
+    if (completion.current === null) return;
+    const finished = await respond({ environmentId, input: completion.current });
+    if (finished._tag === "Failure") {
+      setNeedsReceipt(true);
+      setError(
+        gt("The app finished the action but could not notify the agent. Retry sending its result."),
+      );
+    } else {
+      completion.current = null;
+      setNeedsReceipt(false);
+    }
+  };
+  // Promise.finally rather than a finally block, which React Compiler cannot analyze.
+  const send = (action: "claim" | "decline" | "receipt") => {
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
     setError(null);
-    try {
-      if (action !== "receipt") {
-        const claimId = randomUUID();
-        const claimed = await respond({
-          environmentId,
-          input: {
-            threadId: item.threadId,
-            turnItemId: item.id,
-            answer: action === "decline" ? { type: "decline" } : { type: "claim", claimId },
-          },
-        });
-        if (claimed._tag === "Failure") {
-          setError("Could not answer this card. Refresh the thread and try again.");
-          return;
-        }
-        if (action === "decline" || claimed.value.request.connectionStatus !== "claimed") return;
-        // The token goes straight from the ephemeral response to normal onboarding.
-        // No React state, toast, log, or persisted completion holds it.
-        const result = await execute({
-          request: claimed.value.request,
-          pairingUrl: claimed.value.pairingUrl,
-          sourceEnvironmentId: environmentId,
-        });
-        completion.current = {
-          threadId: item.threadId,
-          turnItemId: item.id,
-          answer: {
-            type: "complete",
-            claimId,
-            outcome:
-              result._tag === "Success"
-                ? result.value
-                : { type: "failed", reason: "client_failed" },
-          },
-        };
-      }
-      if (completion.current === null) return;
-      const finished = await respond({ environmentId, input: completion.current });
-      if (finished._tag === "Failure") {
-        setNeedsReceipt(true);
-        setError(
-          "The app finished the action but could not notify the agent. Retry sending its result.",
-        );
-      } else {
-        completion.current = null;
-        setNeedsReceipt(false);
-      }
-    } finally {
+    return submit(action).finally(() => {
       inFlight.current = false;
       setBusy(false);
-    }
+    });
   };
   const actionable = props.visibility === "local" && item.connectionStatus === "pending";
   return (
@@ -103,15 +106,17 @@ export function SavedConnectionRequestCard(props: {
     >
       <p className="text-sm font-medium">
         {busy
-          ? "Updating saved connections..."
-          : savedConnectionOutcomeText({ ...item, turnItemId: item.id })}
+          ? gt("Updating saved connections...")
+          : savedConnectionOutcomeText({ ...item, turnItemId: item.id }, m)}
       </p>
       {actionable ? (
         <>
           <p className="text-xs text-muted-foreground">
             {item.operation === "remove"
-              ? "This forgets the connection, credentials, and cached threads on this device. The remote machine stays running."
-              : "This app will redeem the pairing link and save the connection."}
+              ? gt(
+                  "This forgets the connection, credentials, and cached threads on this device. The remote machine stays running.",
+                )
+              : gt("This app will redeem the pairing link and save the connection.")}
           </p>
           <div className="flex items-center gap-2">
             <Button
@@ -119,14 +124,16 @@ export function SavedConnectionRequestCard(props: {
               variant={item.operation === "remove" ? "destructive" : "default"}
               onClick={() => void send("claim")}
             >
-              {item.operation === "add" ? "Add" : "Remove"}
+              {item.operation === "add"
+                ? gt("Add", { $context: "verb, saves a connection" })
+                : gt("Remove", { $context: "verb, forgets a saved connection" })}
             </Button>
             <Button
               disabled={busy || !allowed}
               variant="ghost-muted"
               onClick={() => void send("decline")}
             >
-              Decline
+              <T>Decline</T>
             </Button>
           </div>
         </>
@@ -136,12 +143,12 @@ export function SavedConnectionRequestCard(props: {
       !busy &&
       !needsReceipt ? (
         <Button disabled={!allowed} variant="outline" onClick={() => void send("claim")}>
-          Check request
+          <T>Check request</T>
         </Button>
       ) : null}
       {needsReceipt ? (
         <Button disabled={busy || !allowed} variant="outline" onClick={() => void send("receipt")}>
-          Send result again
+          <T>Send result again</T>
         </Button>
       ) : null}
       {error ? (
