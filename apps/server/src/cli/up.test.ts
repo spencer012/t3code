@@ -258,6 +258,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
         Layer.succeed(
           BootService.BootService,
           BootService.BootService.of({
+            realign: Effect.succeed(false),
             status: Effect.succeed(status),
             withStopped: (operation) => operation,
             restart: Effect.sync(() => restarts++).pipe(

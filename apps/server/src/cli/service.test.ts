@@ -35,6 +35,7 @@ function makeTestService(
   const restarts: Array<true> = [];
   const uninstalls: Array<true> = [];
   const service = BootService.BootService.of({
+    realign: Effect.succeed(false),
     status: Effect.succeed(serviceStatus),
     withStopped: (operation) => operation,
     restart: Effect.sync(() => {

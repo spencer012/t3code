@@ -1315,4 +1315,91 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
       expect((yield* service.status).current).toBe(true);
     }),
   );
+
+  it.effect.each(["linux", "darwin", "win32"] as const)(
+    "realigns the unit with an update the launcher committed, without restarting it, on %s",
+    (platform) =>
+      Effect.gen(function* () {
+        const { service, fs, statePath, commands, control, makeService } =
+          yield* makeHarness(platform);
+        const path = yield* Path.Path;
+        const plan = yield* service.install();
+        // The launcher commits an in-app update to its state file only.
+        const committed = JSON.stringify({
+          protocol: SERVICE_LAUNCHER_PROTOCOL,
+          activeVersion: "1.2.4",
+          update: { id: "u", fromVersion: "1.2.3", targetVersion: "1.2.4", status: "committed" },
+        });
+        yield* fs.writeFileString(statePath, committed);
+        const updated = yield* makeService(undefined, "1.2.4");
+        commands.length = 0;
+
+        expect(yield* updated.realign).toBe(true);
+
+        const program = BootService.bootServiceProgramOf(
+          platform === "win32"
+            ? (control.task?.xml ?? "")
+            : yield* fs.readFileString(plan.unitPath),
+        );
+        expect(program).toBe(pinnedRuntimePaths(path, plan.baseDir, "1.2.4", platform).entryPath);
+        expect(yield* fs.readFileString(statePath)).toBe(committed);
+        const managerCommands = commands.filter(
+          (command) =>
+            /^(systemctl|launchctl) /.test(command) ||
+            (command.startsWith(SCHTASKS) && !command.includes("/Query")),
+        );
+        expect(managerCommands).toEqual(
+          platform === "linux"
+            ? ["systemctl --user daemon-reload"]
+            : platform === "win32"
+              ? [expect.stringMatching(/ \/Create \/XML .* \/TN t3code-PC-theo \/F$/)]
+              : [],
+        );
+        expect(yield* fs.exists(`${plan.baseDir}/runtime/${SERVICE_RESTART_PENDING_FILE}`)).toBe(
+          false,
+        );
+        commands.length = 0;
+        expect(yield* updated.realign).toBe(false);
+        expect(commands.filter((command) => !command.includes("/Query"))).toEqual([]);
+        if (platform !== "win32") expect((yield* updated.status).current).toBe(true);
+      }),
+  );
+
+  it.effect("realigns only a runtime the launcher committed for this home", () =>
+    Effect.gen(function* () {
+      const { service, fs, statePath, commands, makeService } = yield* makeHarness();
+      const path = yield* Path.Path;
+      const plan = yield* service.install();
+      const unit = yield* fs.readFileString(plan.unitPath);
+      const updated = yield* makeService(undefined, "1.2.4");
+      const state = (activeVersion: string, update?: object) =>
+        JSON.stringify({ protocol: SERVICE_LAUNCHER_PROTOCOL, activeVersion, update });
+      commands.length = 0;
+
+      for (const contents of [
+        state("1.2.3", { id: "u", fromVersion: "1.2.3", targetVersion: "1.2.4", status: "failed" }),
+        state("1.2.3", {
+          id: "u",
+          fromVersion: "1.2.3",
+          targetVersion: "1.2.4",
+          dbPath: "/tmp/state.sqlite",
+          status: "pending",
+        }),
+        // A later `t3 update` already moved the service on.
+        state("1.2.5"),
+      ]) {
+        yield* fs.writeFileString(statePath, contents);
+        expect(yield* updated.realign).toBe(false);
+      }
+      yield* fs.writeFileString(statePath, state("1.2.4"));
+      const otherHome = yield* fs.makeTempDirectoryScoped({ prefix: "t3-other-home-" });
+      const other = yield* makeService(undefined, "1.2.4", path.join(otherHome, ".t3"));
+      expect(yield* other.realign).toBe(false);
+      yield* fs.remove(pinnedRuntimePaths(path, plan.baseDir, "1.2.4", "linux").sentinelPath);
+      expect(yield* updated.realign).toBe(false);
+
+      expect(yield* fs.readFileString(plan.unitPath)).toBe(unit);
+      expect(commands.filter((command) => command.startsWith("systemctl "))).toEqual([]);
+    }),
+  );
 });
