@@ -18,7 +18,9 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Ref from "effect/Ref";
+import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Path from "effect/Path";
 
 import * as GitVcsDriver from "./vcs/GitVcsDriver.ts";
@@ -67,6 +69,9 @@ it.effect.each([
     };
     const imports = { importedThreadCount: 0, importedMessageCount: 0 };
     const dependencies = Layer.mergeAll(
+      // Only an update the launcher committed realigns the service with them.
+      FileSystem.layerNoop({}),
+      Layer.mock(ChildProcessSpawner.ChildProcessSpawner)({}),
       NodeCrypto.layer,
       Path.layer,
       Layer.mock(ServerConfig.ServerConfig)({

@@ -18,7 +18,7 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
-import { HttpClient } from "effect/http";
+import { FetchHttpClient, HttpClient } from "effect/http";
 
 import {
   CLI_RELEASE_BASE_URL_ENV,
@@ -41,6 +41,7 @@ import {
   pinnedRuntimePaths,
   prunePinnedRuntimes,
 } from "./pinnedRuntime.ts";
+import * as BootService from "./bootService.ts";
 import { bootServiceProgramOf, bootServiceUnitPath } from "./bootService.ts";
 import { runStagedServicePreflight } from "./servicePreflight.ts";
 import * as ServiceLauncherClient from "./serviceLauncherClient.ts";
@@ -112,6 +113,33 @@ export const pruneRuntimesOnStart = Effect.fn("cloud.server_self_update.prune_on
     }
     return removed;
   },
+);
+
+/**
+ * The launcher commits an in-app update to its state file only, so the unit keeps starting the
+ * runtime it replaced. Point it at this one without restarting anything; the update already
+ * committed, so failures are only logged.
+ */
+export const realignAfterServiceUpdate = Effect.fn("cloud.server_self_update.realign_after_update")(
+  function* (input: { readonly baseDir: string; readonly logsDir: string }) {
+    const realigned = yield* BootService.BootService.pipe(
+      Effect.flatMap((service) => service.realign),
+      Effect.provide(
+        BootService.layer({ ...input, cliVersion: packageJson.version }).pipe(
+          Layer.provide(ProcessRunner.layer),
+          Layer.provide(FetchHttpClient.layer),
+        ),
+      ),
+    );
+    if (realigned) {
+      yield* Effect.logInfo(
+        "Pointed the background service at the updated runtime; it applies at the next restart.",
+      );
+    }
+  },
+  Effect.catchCause((cause) =>
+    Effect.logWarning("Could not realign the background service with the update.", { cause }),
+  ),
 );
 
 /** The client checks this when planning; the host checks again because its database may have

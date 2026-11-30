@@ -40,6 +40,7 @@ it.live(
         Layer.succeed(
           BootService.BootService,
           BootService.BootService.of({
+            realign: Effect.succeed(false),
             status: Effect.succeed({
               supported: false,
               installed: false,
@@ -139,6 +140,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("t3 uninstall com
         Layer.succeed(
           BootService.BootService,
           BootService.BootService.of({
+            realign: Effect.succeed(false),
             status: Effect.sync(() => ({
               supported: true,
               installed: true,
