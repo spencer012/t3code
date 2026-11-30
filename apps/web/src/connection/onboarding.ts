@@ -1,5 +1,4 @@
 import { executeSavedConnectionRequest } from "@t3tools/client-runtime/saved-connection-request";
-import type { EnvironmentId, SavedConnectionRequestResult } from "@t3tools/contracts";
 import { ConnectionOnboarding } from "@t3tools/client-runtime/connection";
 import {
   createAtomCommandScheduler,
@@ -7,6 +6,7 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { DesktopSshEnvironmentTarget } from "@t3tools/contracts/ipc";
+import type { SavedConnectionRequestResult } from "@t3tools/contracts/savedConnectionRequest";
 import * as Effect from "effect/Effect";
 
 import { connectionAtomRuntime } from "./runtime";

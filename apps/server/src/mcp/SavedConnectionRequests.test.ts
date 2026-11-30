@@ -1,3 +1,4 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { assert, describe, it } from "@effect/vitest";
 import {
   CommandId,
@@ -66,7 +67,10 @@ const orchestration = ThreadManagement.layer.pipe(
     ),
   ),
 );
-const testLayer = SavedConnectionRequests.layer.pipe(Layer.provideMerge(orchestration));
+const testLayer = SavedConnectionRequests.layer.pipe(
+  Layer.provideMerge(orchestration),
+  Layer.provideMerge(NodeCrypto.layerDigest),
+);
 const secret = "single-use-test-pairing-secret";
 const input: SavedConnectionRequestInput = {
   operation: "add",
