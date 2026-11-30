@@ -85,7 +85,6 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
         platform: "linux",
         arch: "x64",
         runningVersion: "1.0.0",
-        runningVersion: "1.0.0",
         httpClient: releaseHttpClient(yield* validChecksums, requests),
         releaseBaseUrl: "https://releases.example/download",
         runner: extractingRunner(fs, path, commands),
@@ -142,6 +141,7 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
       const install = yield* ensurePinnedRuntimeInstalled({
         baseDir,
         version,
+        runningVersion: "1.0.0",
         fs,
         path,
         platform: "linux",
