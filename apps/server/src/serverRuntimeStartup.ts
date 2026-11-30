@@ -34,6 +34,7 @@ import * as Struct from "effect/Struct";
 
 import * as BackgroundPolicy from "./background/BackgroundPolicy.ts";
 import * as ServerConfig from "./config.ts";
+import * as ServerSelfUpdate from "./cloud/selfUpdate.ts";
 import * as ServiceLauncherClient from "./cloud/serviceLauncherClient.ts";
 import * as DeviceService from "./device/DeviceService.ts";
 import { flushCompileCache } from "./compileCache.ts";
@@ -688,8 +689,13 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
     yield* runStartupPhase("auxiliary-roots.parked", options?.awaitAuxiliaryParked ?? Effect.void);
 
     const updateOutcome = yield* launcher.prepareTrial({ baseDir: serverConfig.baseDir });
-    if (updateOutcome !== undefined && Option.isSome(healthTelemetry)) {
-      yield* healthTelemetry.value.updateSettled(updateOutcome);
+    if (updateOutcome?.status === "committed") {
+      yield* forkParked(
+        ServerSelfUpdate.realignAfterServiceUpdate({
+          baseDir: serverConfig.baseDir,
+          logsDir: serverConfig.logsDir,
+        }),
+      );
     }
 
     yield* Effect.logDebug("startup phase: publishing welcome event", {
