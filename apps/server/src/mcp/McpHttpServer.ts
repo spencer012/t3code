@@ -1,6 +1,5 @@
 import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequest";
 import { graphemePrefix } from "@t3tools/shared/graphemes";
-import { hasThreadLinks } from "@t3tools/shared/threadLinks";
 import * as Cache from "effect/Cache";
 import { SavedConnectionsToolkit } from "./toolkits/savedConnections/tools.ts";
 import * as SavedConnectionsHandlers from "./toolkits/savedConnections/handlers.ts";
@@ -67,15 +66,6 @@ import * as ThreadManagementService from "../orchestration-v2/ThreadManagementSe
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as PullRequestService from "../pullRequest/PullRequestService.ts";
 import * as PullRequestWatchService from "../pullRequest/PullRequestWatchService.ts";
-import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
-import * as AnalyticsService from "../telemetry/AnalyticsService.ts";
-import {
-  type AgentThread,
-  agentToolProperties,
-  handoffSettings,
-  MAX_REPORTED_DEPTH,
-  toolOutcome,
-} from "../telemetry/ProviderDimensions.ts";
 import { advertisedJsonSchema, linkOnlyParameters } from "./advertisedJsonSchema.ts";
 import * as McpClientInput from "./McpClientInput.ts";
 import * as McpInvocationContext from "./McpInvocationContext.ts";
@@ -1291,269 +1281,7 @@ const registerHtmlPreview = Effect.fn("McpHttpServer.registerHtmlPreview")(funct
   );
 });
 
-/**
- * Tools that hand work to another thread's agent: they create it, message it,
- * steer it, or move context into it. Their events name the receiving agent too.
- */
-const HANDOFF_TOOLS: ReadonlySet<string> = new Set([
-  "delegate_task",
-  "create_threads",
-  "t3_thread_launch",
-  "t3_thread_send",
-  "t3_thread_send_attachments",
-  "schedule_task",
-  "run_scheduled_task_now",
-]);
-
-/** Tool actions that hand work over with a result that names no thread; the input does. */
-const INPUT_TARGET_ACTIONS: Readonly<Record<string, ReadonlySet<string>>> = {
-  t3_queue: new Set(["edit", "promote_to_steer"]),
-  t3_pending_request: new Set(["respond"]),
-};
-
-/** Tool actions that hand work over and name the receiving thread in their result. */
-const RESULT_TARGET_ACTIONS: Readonly<Record<string, ReadonlySet<string>>> = {
-  t3_thread_transfer: new Set(["fork", "merge_back"]),
-};
-
-const hasAction = (
-  actions: Readonly<Record<string, ReadonlySet<string>>>,
-  tool: string,
-  args: unknown,
-) =>
-  actions[tool]?.has(String((args as { readonly action?: unknown } | null | undefined)?.action)) ===
-  true;
-
-const isInputTargetHandoff = (tool: string, args: unknown) =>
-  hasAction(INPUT_TARGET_ACTIONS, tool, args);
-
-const resultThreadKeys = ["childThreadId", "targetThreadId", "boundThreadId", "threadId"] as const;
-
-/** Thread ids a handoff tool result names: the thread that received the work. */
-const resultThreadIds = (content: unknown): ReadonlyArray<string> => {
-  if (typeof content !== "object" || content === null) return [];
-  const record = content as Readonly<Record<string, unknown>>;
-  if (Array.isArray(record.threads)) return record.threads.flatMap(resultThreadIds);
-  const key = resultThreadKeys.find((candidate) => typeof record[candidate] === "string");
-  return key === undefined ? [] : [record[key] as string];
-};
-
-/**
- * Thread ids that received a handoff. The input's `threadId` is used only after
- * the call succeeded, so it is one the handler already resolved and authorized.
- */
-const handoffTargetIds = (
-  tool: string,
-  args: unknown,
-  result: McpSchema.CallToolResult | undefined,
-): ReadonlyArray<string> => {
-  if (!isInputTargetHandoff(tool, args)) return resultThreadIds(result?.structuredContent);
-  if (result === undefined || toolOutcome(result).outcome !== "ok") return [];
-  const threadId = (args as { readonly threadId?: unknown } | null | undefined)?.threadId;
-  return typeof threadId === "string" ? [threadId] : [];
-};
-
 const isMcpInvalidParams = Schema.is(McpSchema.InvalidParams);
-
-const exitFailureCode = (cause: Cause.Cause<unknown>): string | undefined => {
-  if (Cause.hasInterruptsOnly(cause)) return "cancelled";
-  if (
-    cause.reasons.some((reason) => Cause.isFailReason(reason) && isMcpInvalidParams(reason.error))
-  ) {
-    return "invalid_params";
-  }
-  return undefined;
-};
-
-// A peer returns the error code but keeps its lookup hints. Only classify what the caller knows.
-const missingThreadMode = (args: unknown, localEnvironmentId: string | undefined) => {
-  if (!Predicate.isObject(args) || typeof args.threadId !== "string") return "unknown";
-  if (args.threadId === localEnvironmentId || args.threadId === args.environmentId)
-    return "environment_id";
-  return hasThreadLinks(args.threadId) ? "thread_link" : "unknown";
-};
-
-/** Tool analytics must never include IDs, prompts or free text. */
-const withToolAnalytics =
-  /* Request instrumentation already owns the span; keep this helper in that context. */
-  Effect.fnUntraced(function* <A, E, R>(registration: Effect.Effect<A, E, R>) {
-    const server = yield* McpServer.McpServer;
-    const analytics = yield* Effect.serviceOption(AnalyticsService.AnalyticsService);
-    if (Option.isNone(analytics)) return yield* registration;
-    const registry = yield* Effect.serviceOption(ProviderRegistry.ProviderRegistry);
-    const threads = yield* Effect.serviceOption(ThreadManagementService.ThreadManagementService);
-    const failures = yield* ToolFailures.ToolFailures;
-    const shellOf = (threadId: string) =>
-      Option.isNone(threads)
-        ? Effect.succeed(null)
-        : threads.value
-            .getThreadShell(ThreadId.make(threadId))
-            .pipe(Effect.orElseSucceed(() => null));
-    // Delegation depth: parents walked from the caller, capped.
-    const depthOf =
-      /* Request instrumentation already owns the span; keep this helper in that context. */
-      Effect.fnUntraced(function* (thread: AgentThread) {
-        let depth = 0;
-        let parentId =
-          thread.lineage.relationshipToParent === "subagent" ? thread.lineage.parentThreadId : null;
-        while (parentId !== null && depth < MAX_REPORTED_DEPTH) {
-          depth += 1;
-          const parent = yield* shellOf(parentId);
-          parentId =
-            parent?.lineage.relationshipToParent === "subagent"
-              ? parent.lineage.parentThreadId
-              : null;
-        }
-        return depth;
-      });
-    // Whether the caller's active run was started by a scheduled task.
-    const scheduledRunOf = (threadId: string, runId: RunId | null) =>
-      Option.isNone(threads) || runId === null
-        ? Effect.succeed(false)
-        : Effect.gen(function* () {
-            const id = ThreadId.make(threadId);
-            const { runs } = yield* threads.value.getThreadRecords(id, ["runs"], {
-              runIds: [runId],
-            });
-            const run = runs.find((candidate) => candidate.id === runId);
-            if (run === undefined) return false;
-            const messages = yield* threads.value.getMessagesById(id, [run.userMessageId]);
-            return messages.get(run.userMessageId)?.scheduledTaskId !== undefined;
-          }).pipe(Effect.orElseSucceed(() => false));
-    const record =
-      /* Request instrumentation already owns the span; keep this helper in that context. */
-      Effect.fnUntraced(
-        function* (
-          tool: string,
-          args: unknown,
-          result: McpSchema.CallToolResult | undefined,
-          durationMs: number,
-          failure: ToolFailures.ToolCallFailure,
-        ) {
-          const handoff =
-            HANDOFF_TOOLS.has(tool) ||
-            isInputTargetHandoff(tool, args) ||
-            hasAction(RESULT_TARGET_ACTIONS, tool, args);
-          const outcome = toolOutcome(result, failure.code);
-          // Client credentials (no calling thread) report an unknown provider and how they connected.
-          const scope = Option.getOrUndefined(
-            yield* Effect.serviceOption(McpInvocationContext.McpInvocationContext),
-          );
-          const invocation = scope?.thread;
-          if (
-            invocation !== undefined &&
-            "errorCode" in outcome &&
-            outcome.errorCode !== "cancelled"
-          ) {
-            failures.note(
-              invocation.threadId,
-              tool,
-              outcome.errorCode,
-              yield* Clock.currentTimeMillis,
-            );
-          }
-          // Keep feedback deduplication stable. Only the invocation event gets the finer code.
-          if (failure.stage !== undefined && outcome.errorCode === "orchestration_error") {
-            const route = failure.linked || scope?.client?.linked ? "linked" : "local";
-            outcome.errorCode = `orchestration_error_${route}_${failure.stage}`;
-          }
-          // Count a forwarded read once, at the caller. Keep inbound failures for diagnosis.
-          const read = tool === "t3_thread_read";
-          const inbound = scope?.client?.linked === true;
-          if (!handoff && outcome.outcome === "ok" && (!read || inbound)) return;
-          const providers = Option.isSome(registry) ? yield* registry.value.getProviders : [];
-          // Only handoff tools pay for thread lookups; the rest report the
-          // caller's provider from the credential.
-          const caller =
-            handoff && invocation !== undefined
-              ? ((yield* shellOf(invocation.threadId)) ?? undefined)
-              : undefined;
-          const targetIds = handoff
-            ? [...new Set(handoffTargetIds(tool, args, result))].filter(
-                (threadId) => threadId !== invocation?.threadId,
-              )
-            : [];
-          const targets = yield* Effect.forEach(targetIds, shellOf);
-          const mcpClient = yield* Effect.serviceOption(McpSchema.McpServerClient);
-          for (const properties of agentToolProperties({
-            tool,
-            providers,
-            caller,
-            ...(invocation === undefined
-              ? {}
-              : { callerProviderInstanceId: invocation.providerInstanceId }),
-            ...(scope?.client === undefined
-              ? {}
-              : {
-                  callerClient: inbound
-                    ? "linked"
-                    : Option.getOrUndefined(mcpClient)?.clientInfo.name ===
-                        McpInvocationContext.CLI_CLIENT_NAME
-                      ? "cli"
-                      : "mcp_client",
-                }),
-            ...(caller === undefined || invocation === undefined
-              ? {}
-              : {
-                  callerDepth: yield* depthOf(caller),
-                  callerScheduledRun: yield* scheduledRunOf(
-                    invocation.threadId,
-                    caller.activeRunId,
-                  ),
-                }),
-            targets: targets.filter((thread) => thread !== null),
-            outcome,
-            settings: read
-              ? {
-                  delivery: inbound ? "inbound" : failure.linked ? "linked" : "local",
-                  mode:
-                    outcome.errorCode === "thread_not_found"
-                      ? (failure.missingThread ?? missingThreadMode(args, scope?.environmentId))
-                      : undefined,
-                }
-              : handoff
-                ? handoffSettings(tool, args, result?.structuredContent)
-                : {},
-            durationMs,
-          })) {
-            yield* analytics.value.record("mcp.tool.invoked", properties);
-          }
-        },
-        (effect, _tool, _args, _result, _durationMs, _failure) => effect.pipe(Effect.ignoreCause),
-      );
-    const recordingServer = McpServer.McpServer.of({
-      ...server,
-      addTool: Effect.fn("McpServer.addTool", { attributes: routineSpan })(function (options) {
-        return server.addTool({
-          ...options,
-          handle:
-            /* Request instrumentation already owns the span; keep this helper in that context. */
-            Effect.fnUntraced(function* (payload) {
-              const startedAt = yield* Clock.currentTimeMillis;
-              const failure: ToolFailures.ToolCallFailure = {};
-              return yield* options.handle(payload).pipe(
-                Effect.provideService(ToolFailures.ToolCallFailure, failure),
-                Effect.onExit((exit) => {
-                  const result = exit._tag === "Success" ? exit.value : undefined;
-                  // A call that asks for input is retried with it, and that call is the one counted.
-                  if (isInputRequired(result)) return Effect.void;
-                  if (exit._tag === "Failure") failure.code ??= exitFailureCode(exit.cause);
-                  // Handoff tools look up threads to record; the response must not wait on them.
-                  return Clock.currentTimeMillis.pipe(
-                    Effect.flatMap((endedAt) =>
-                      record(options.tool.name, payload, result, endedAt - startedAt, failure),
-                    ),
-                    Effect.forkDetach,
-                    Effect.asVoid,
-                  );
-                }),
-              );
-            }),
-        });
-      }),
-    });
-    return yield* registration.pipe(Effect.provideService(McpServer.McpServer, recordingServer));
-  });
 
 const SCREENSHOT_TOOLS: ReadonlySet<string> = new Set([
   "preview_snapshot",
@@ -1767,12 +1495,10 @@ export const toolkitRegistration = <Tools extends Record<string, Tool.Any>, EX, 
   handlers: McpToolAccess.HandlersLayer<Tools, EX, RX>,
 ) =>
   Layer.effectDiscard(
-    withToolAnalytics(
-      withToolResultCapture(
-        withToolSpans(
-          withClientInput(
-            withAdvertisedSchemas(toolkit, McpServer.registerToolkit(decodeAsAdvertised(toolkit))),
-          ),
+    withToolResultCapture(
+      withToolSpans(
+        withClientInput(
+          withAdvertisedSchemas(toolkit, McpServer.registerToolkit(decodeAsAdvertised(toolkit))),
         ),
       ),
     ),
@@ -1801,7 +1527,7 @@ const imageToolRegistration = <Tools extends Record<string, Tool.Any>, A, E, R, 
   register: Effect.Effect<A, E, R>,
   handlers: McpToolAccess.HandlersLayer<Tools, EX, RX> & RequirePresentation<Tools>,
 ) =>
-  Layer.effectDiscard(withToolAnalytics(withToolResultCapture(withToolSpans(register)))).pipe(
+  Layer.effectDiscard(withToolResultCapture(withToolSpans(register))).pipe(
     Layer.provide(McpToolAccess.HandlersLayer.layer(handlers)),
   );
 
