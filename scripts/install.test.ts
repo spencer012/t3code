@@ -110,7 +110,7 @@ async function installOver(input: {
     ...(input.cwd === undefined ? {} : { cwd: input.cwd }),
     env: {
       ...process.env,
-      T3CODE_CHANNEL: "",
+      T3CODE_CHANNEL: "stable",
       T3CODE_VERSION: "1.2.3",
       T3CODE_HOME: input.home,
       T3CODE_INSTALL_BIN_DIR: input.binDir,
@@ -407,6 +407,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer arch
                   env: {
                     ...process.env,
                     PATH: tools,
+                    T3CODE_CHANNEL: "stable",
                     T3CODE_VERSION: version,
                     T3CODE_HOME: home,
                     T3CODE_INSTALL_BIN_DIR: NodePath.join(root, "bin"),
