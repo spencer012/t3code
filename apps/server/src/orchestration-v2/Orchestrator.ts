@@ -88,8 +88,8 @@ import {
   ProviderInteractionMode,
   isRuntimeModeAbove,
   RuntimeMode,
-  mayRequestSavedConnection,
 } from "@t3tools/contracts/providerPolicy";
+import { mayRequestSavedConnection } from "@t3tools/contracts/savedConnectionRequest";
 import {
   type ServerSettings as ServerSettingsValue,
   resolveProviderInstanceEnabled,
