@@ -1,15 +1,12 @@
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
-import * as ConfigProvider from "effect/ConfigProvider";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as Scope from "effect/Scope";
 import * as Tracer from "effect/Tracer";
-import { HttpClient, HttpClientResponse } from "effect/http";
-import { OtlpExporter, OtlpSerialization, OtlpTracer } from "effect/observability";
+import type { HttpClient, HttpClientResponse } from "effect/http";
 import { scrubErrorTag } from "./telemetryScrub.ts";
 
 export interface RelayClientTracingConfig {
@@ -237,88 +234,14 @@ export function makeConsent(isAllowed: () => boolean): RelayTracingConsent {
   return { current, update: current };
 }
 
+/**
+ * Custom fork: relay spans are never exported. Upstream sends them to the T3 Code makers' trace
+ * collector; callers keep their signatures so upstream call sites merge unchanged.
+ */
 export function layer(
-  config: RelayClientTracingConfig | null,
-  resource: RelayClientTracingResource,
-  options?: { readonly consent?: RelayTracingConsent },
+  _config: RelayClientTracingConfig | null,
+  _resource: RelayClientTracingResource,
+  _options?: { readonly consent?: RelayTracingConsent },
 ): Layer.Layer<never, never, HttpClient.HttpClient> {
-  if (config === null) {
-    return Layer.succeed(RelayClientTracer, Option.none());
-  }
-  const consent = options?.consent ?? { current: () => 0, update: () => {} };
-
-  const makeTracer = OtlpTracer.make({
-    url: config.tracesUrl,
-    headers: {
-      Authorization: `Bearer ${config.tracesToken}`,
-      "X-Axiom-Dataset": config.tracesDataset,
-    },
-    resource: {
-      serviceName: resource.serviceName,
-      serviceVersion: resource.serviceVersion,
-      attributes: {
-        "service.namespace": "t3code",
-        "service.instance.id": resource.serviceInstanceId,
-        "service.runtime": resource.runtime,
-        "t3code.component": resource.component ?? "relay-client",
-        "t3code.client.surface": resource.client,
-        ...resource.attributes,
-      },
-    },
-  }).pipe(
-    // An operator's OTEL_RESOURCE_ATTRIBUTES describe their machines for their own receiver.
-    Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromEnvRecord({})),
-  );
-
-  return Layer.effect(
-    RelayClientTracer,
-    Effect.gen(function* () {
-      const context = yield* Effect.context<
-        HttpClient.HttpClient | OtlpExporter.Flusher | OtlpSerialization.OtlpSerialization
-      >();
-      const layerScope = yield* Effect.scope;
-      const client = Context.get(context, HttpClient.HttpClient);
-      const clock = yield* Clock.Clock;
-      const time = relayClock(clock);
-
-      // One exporter per interval. Its queue, sends and retries leave only while its interval
-      // is the current one, so an opt-out drops them even when consent returns before they run.
-      let exporter: { readonly interval: number; readonly tracer: Tracer.Tracer } | undefined;
-      let exporterScope: Scope.Closeable | undefined;
-      const tracerFor = (interval: number) => {
-        if (exporter?.interval === interval) return exporter.tracer;
-        if (exporterScope) Effect.runForkWith(context)(Scope.close(exporterScope, Exit.void));
-        exporterScope = Scope.forkUnsafe(layerScope);
-        const gatedClient = HttpClient.transform(client, (send, request) => {
-          if (consent.current() !== interval) {
-            return Effect.succeed(
-              HttpClientResponse.fromWeb(request, new Response(null, { status: 202 })),
-            );
-          }
-          const sentMs = clock.currentTimeMillisUnsafe();
-          return Effect.tap(send, (response) => Effect.sync(() => time.observe(response, sentMs)));
-        });
-        const tracer = makeTracer.pipe(
-          Effect.map((delegate) => nonInterferingTracer(delegate, time)),
-          Effect.provideService(Scope.Scope, exporterScope),
-          Effect.provideService(HttpClient.HttpClient, gatedClient),
-          Effect.runSyncWith(context),
-        );
-        exporter = { interval, tracer };
-        return tracer;
-      };
-
-      return Option.some(
-        Tracer.make({
-          // Spans started without consent stay local.
-          span: (spanOptions) => {
-            const interval = consent.current();
-            return interval === null
-              ? Tracer.nativeTracer.span(spanOptions)
-              : tracerFor(interval).span(spanOptions);
-          },
-        }),
-      );
-    }),
-  ).pipe(Layer.provide(Layer.mergeAll(OtlpSerialization.layerJson, OtlpExporter.layerFlusher)));
+  return Layer.succeed(RelayClientTracer, Option.none());
 }

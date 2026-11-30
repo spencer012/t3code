@@ -11,7 +11,6 @@ import * as HttpClient from "effect/http/HttpClient";
 
 import {
   appendClientAnalyticsParams,
-  currentClientAnalyticsParams,
   rpcSocketUrl,
 } from "../authorization/remote.ts";
 import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
@@ -305,9 +304,7 @@ export const make = Effect.gen(function* () {
         actual: descriptor.environmentId,
       });
     }
-    // The descriptor fetch takes time, and the user can turn telemetry off during it.
-    const socketUrl = yield* currentClientAnalyticsParams(prepared.socketUrl);
-    return { prepared: { ...prepared, socketUrl }, descriptor };
+    return { prepared, descriptor };
   });
 
   const prepare = Effect.fn("clientRuntime.connection.broker.prepare")(function* (

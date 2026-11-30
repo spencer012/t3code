@@ -4,7 +4,6 @@ import {
 } from "@t3tools/shared/relayAuth";
 import type { TelemetryTier } from "@t3tools/contracts";
 import { makeConsent } from "@t3tools/shared/relayTracing";
-import { normalizeSecureRelayUrl } from "@t3tools/shared/relayUrl";
 import * as Schema from "effect/Schema";
 
 import { isHostedStaticApp } from "../hostedPairing";
@@ -35,79 +34,32 @@ export function trimNonEmpty(value: string | undefined): string | null {
   return value?.trim() || null;
 }
 
-function normalizeSecureUrl(value: string): string | null {
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" ? url.toString() : null;
-  } catch {
-    return null;
-  }
-}
-
-function resolveConnectConfig() {
-  const clerkPublishableKey = trimNonEmpty(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
-  const clerkJwtTemplate = trimNonEmpty(import.meta.env.VITE_CLERK_JWT_TEMPLATE);
-  const relayUrl = trimNonEmpty(import.meta.env.VITE_T3CODE_RELAY_URL);
-
-  // Keep each deployment's Clerk identity and relay together, even with a partial override.
-  if (!clerkPublishableKey && !clerkJwtTemplate && !relayUrl && typeof window !== "undefined") {
-    const bundled = window.desktopBridge?.connectConfig;
-    if (bundled) return bundled;
-  }
-  return { clerkPublishableKey, clerkJwtTemplate, relayUrl };
-}
-
+/**
+ * Custom fork: T3 Connect, the makers' relay, Clerk sign-in, and their trace collector are never
+ * configured, whatever the build baked in. Every cloud entry point reads this.
+ */
 export function resolveCloudPublicConfig(): CloudPublicConfig {
-  const { clerkPublishableKey, clerkJwtTemplate, relayUrl } = resolveConnectConfig();
   return {
-    clerkPublishableKey,
-    clerkJwtTemplate,
-    relayUrl: normalizeSecureRelayUrl(relayUrl ?? ""),
-    relayTracing: {
-      tracesUrl: normalizeSecureUrl(
-        (import.meta.env.VITE_RELAY_OTLP_TRACES_URL as string | undefined) ?? "",
-      ),
-      tracesDataset: trimNonEmpty(
-        import.meta.env.VITE_RELAY_OTLP_TRACES_DATASET as string | undefined,
-      ),
-      tracesToken: trimNonEmpty(import.meta.env.VITE_RELAY_OTLP_TRACES_TOKEN as string | undefined),
-    },
+    clerkPublishableKey: null,
+    clerkJwtTemplate: null,
+    relayUrl: null,
+    relayTracing: { tracesUrl: null, tracesDataset: null, tracesToken: null },
   };
 }
 
 let desktopRelayTelemetry: boolean | null = null;
 let serverRelayTelemetry: boolean | null = null;
 
-// This device's telemetry choice. Unknown until it loads, and nothing is sent until then.
-let clientTelemetryTier: TelemetryTier | null = null;
-
-/** Relay traces need this device's choice and the permission of its server or desktop shell. */
-export const relayTracingConsent = makeConsent(
-  () =>
-    clientTelemetryTier !== null &&
-    clientTelemetryTier !== "off" &&
-    relayTelemetryEnabled() === true,
-);
+/** Custom fork: telemetry to the T3 Code makers is always off, so no trace ever has consent. */
+export const relayTracingConsent = makeConsent(() => false);
 
 export function setServerRelayTelemetry(allowed: boolean | null): void {
   serverRelayTelemetry = allowed;
   relayTracingConsent.update();
 }
 
-export function setClientTelemetryTier(tier: TelemetryTier | null): void {
-  clientTelemetryTier = tier;
-  relayTracingConsent.update();
-}
-
-export const getClientTelemetryTier = () => clientTelemetryTier;
-
-// The settings store imports the connection modules, so it registers its reader here instead.
-let readClientLabs: () => ReadonlyArray<string> = () => [];
-export function setClientLabsReader(read: () => ReadonlyArray<string>): void {
-  readClientLabs = read;
-}
-/** Names of the Labs toggles that are on in this browser, sent to hosts at Full only. */
-export const getClientLabs = () => (clientTelemetryTier === "full" ? readClientLabs() : []);
+/** Custom fork: always `off`, so this device reports no errors, labs, or ids to any host. */
+export const getClientTelemetryTier = (): TelemetryTier => "off";
 
 export function relayTelemetryEnabled(): boolean | null {
   if (typeof window === "undefined") return true;

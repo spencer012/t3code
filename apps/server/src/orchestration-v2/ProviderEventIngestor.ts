@@ -31,12 +31,6 @@ import * as SqlError from "effect/sql/SqlError";
 
 import { AgentScope } from "@t3tools/shared/AgentScope";
 import { modelSelectionsEqual } from "@t3tools/shared/model";
-import {
-  ProviderTurnAnalytics,
-  type ProviderTurnAnalyticsContext,
-} from "../telemetry/ProviderUsageAnalytics.ts";
-import { TOOL_COUNT_FIELDS, type ToolCountField } from "../telemetry/eventProjection.ts";
-import { countToolNames, toolNameKey } from "../telemetry/toolNames.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
 import { UsageLimitResetFallback } from "../usage/UsageLimitSources.ts";
@@ -227,7 +221,6 @@ export interface ProviderEventIngestInput {
   readonly nodeId?: NodeId;
   readonly rawEventId?: RawEventId;
   readonly event: ProviderAdapter.ProviderAdapterEvent;
-  readonly analyticsContext?: ProviderTurnAnalyticsContext;
 }
 
 export interface ProviderEventIngestorV2Shape {
@@ -299,24 +292,10 @@ export const layer: Layer.Layer<
     const projections = yield* ProjectionStore.ProjectionStoreV2;
     const idAllocator = yield* IdAllocator.IdAllocatorV2;
     const threadCommands = yield* ThreadCommandExecutor.ThreadCommandExecutor;
-    const analytics = yield* ProviderTurnAnalytics;
     const agentScope = yield* AgentScope;
     const instances = yield* ProviderInstanceRegistry.ProviderInstanceRegistry;
     const usageLimitResets = yield* UsageLimitResetFallback;
     const scope = yield* Effect.scope;
-    const completedTurnAnalytics = new Set<string>();
-    // Events built here pass the domain schema; events assembled elsewhere (rewind retirements) do not.
-    const decodedEvents = new WeakSet<OrchestrationV2DomainEvent>();
-    // When each open provider turn first produced reasoning, a plan or text, for `ttftMs`.
-    const firstOutputAt = new Map<string, number>();
-    // The tool call items each open provider turn made, by item id, for the Full tool counts.
-    // A generic tool call also keeps the key its name is counted under.
-    interface CountedTool {
-      readonly field: ToolCountField;
-      readonly name?: string;
-    }
-    const toolItems = new Map<string, Map<string, CountedTool>>();
-    const MAX_COUNTED_TOOL_ITEMS = 10_000;
 
     const makeDomainEvent =
       /* This helper runs for individual orchestration events; the enclosing operation owns the span. */
@@ -1130,58 +1109,6 @@ export const layer: Layer.Layer<
                           }),
                       ),
                     ),
-              ),
-              Effect.tap((storedEvents) =>
-                Effect.gen(function* () {
-                  if (
-                    input.event.type !== "provider_turn.updated" &&
-                    input.event.type !== "turn.terminal"
-                  )
-                    return;
-                  let providerTurn: OrchestrationV2ProviderTurn | undefined;
-                  for (const { event } of storedEvents) {
-                    if (
-                      event.type === "provider-turn.updated" &&
-                      isEndedProviderTurn(event.payload.status)
-                    )
-                      providerTurn = event.payload;
-                  }
-                  if (providerTurn === undefined) return;
-                  const key = `${input.providerInstanceId}:${providerTurn.id}`;
-                  if (completedTurnAnalytics.has(key)) return;
-                  completedTurnAnalytics.add(key);
-                  if (completedTurnAnalytics.size > 4096) {
-                    const oldest = completedTurnAnalytics.values().next().value;
-                    if (oldest !== undefined) completedTurnAnalytics.delete(oldest);
-                  }
-                  const outputAt = firstOutputAt.get(key);
-                  firstOutputAt.delete(key);
-                  const counted = [...(toolItems.get(key)?.values() ?? [])];
-                  const toolCounts: Partial<Record<ToolCountField, number>> = {};
-                  for (const { field } of counted) {
-                    toolCounts[field] = (toolCounts[field] ?? 0) + 1;
-                  }
-                  toolItems.delete(key);
-                  yield* analytics.turnCompleted({
-                    driver: input.event.driver,
-                    providerTurn,
-                    toolCounts,
-                    toolNameCounts: countToolNames(
-                      counted.flatMap(({ name }) => (name === undefined ? [] : [name])),
-                    ),
-                    ...(outputAt === undefined || providerTurn.startedAt === null
-                      ? {}
-                      : {
-                          ttftMs: Math.max(
-                            0,
-                            outputAt - DateTime.toEpochMillis(providerTurn.startedAt),
-                          ),
-                        }),
-                    ...(input.analyticsContext === undefined
-                      ? {}
-                      : { context: input.analyticsContext }),
-                  });
-                }),
               ),
               (effect) =>
                 input.event.type === "app_thread.created"
