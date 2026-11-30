@@ -77,7 +77,8 @@ export function CompactBrandTitle(
             className="font-t3-bold text-foreground-muted uppercase"
             style={{ fontSize: 9 * scale, letterSpacing: 0.9 * scale }}
           >
-            Custom
+            {/* oxlint-disable-next-line t3code/no-untranslated-copy -- part of the product name */}
+            {"Custom"}
           </Text>
         </View>
       ) : null}
