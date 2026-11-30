@@ -1,6 +1,5 @@
 import { CUSTOM_APP_DISPLAY_NAME } from "@t3tools/shared/customBuild";
 import { NATIVE_WORKSPACE_COLUMNS_SUPPORTED } from "../native/NativeWorkspaceColumns";
-import Constants from "expo-constants";
 import { useGT } from "gt-react-native";
 import { useState } from "react";
 import { Platform, View } from "react-native";
@@ -27,7 +26,6 @@ export function CompactBrandTitle(
   } = {},
 ) {
   const gt = useGT();
-  const stageLabel = resolveMobileStageLabel(Constants.expoConfig?.extra?.appVariant);
   const titleOffset = brandTitleOffset();
   const { scale } = useAndroidControlSizing();
   const [availableWidth, setAvailableWidth] = useState<number | null>(null);
@@ -79,7 +77,8 @@ export function CompactBrandTitle(
             className="font-t3-bold text-foreground-muted uppercase"
             style={{ fontSize: 9 * scale, letterSpacing: 0.9 * scale }}
           >
-            Custom
+            {/* oxlint-disable-next-line t3code/no-untranslated-copy -- part of the product name */}
+            {"Custom"}
           </Text>
         </View>
       ) : null}

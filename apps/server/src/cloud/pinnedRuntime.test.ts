@@ -214,6 +214,7 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
       const install = yield* ensurePinnedRuntimeInstalled({
         baseDir,
         version,
+        runningVersion: "1.0.0",
         fs,
         path,
         platform: "linux",
@@ -280,6 +281,7 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
       const install = yield* ensurePinnedRuntimeInstalled({
         baseDir,
         version,
+        runningVersion: "1.0.0",
         fs,
         path,
         platform: "linux",
@@ -400,6 +402,7 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
       const error = yield* ensurePinnedRuntimeInstalled({
         baseDir,
         version,
+        runningVersion: "1.0.0",
         fs,
         path,
         platform: "linux",
@@ -668,6 +671,7 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
       const paths = yield* ensurePinnedRuntimeInstalled({
         baseDir,
         version: previewVersion,
+        runningVersion: "1.0.0",
         fs,
         path,
         platform: "linux",
@@ -712,6 +716,7 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
       const error = yield* ensurePinnedRuntimeInstalled({
         baseDir,
         version: previewVersion,
+        runningVersion: "1.0.0",
         fs,
         path,
         platform: "linux",

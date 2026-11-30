@@ -1607,7 +1607,7 @@ export const layerMcpTransport = <RA, RE, RR>(registrations: Layer.Layer<RA, RE,
     registrations,
   }).pipe(Layer.provide(layerMcpAuthMiddleware));
 
-export const layerSavedConnectionsToolkit = toolkitRegistration(
+const layerSavedConnectionsToolkit = toolkitRegistration(
   SavedConnectionsToolkit,
   SavedConnectionsHandlers.layer,
 );
@@ -1631,10 +1631,7 @@ export const layerTools = Layer.mergeAll(
   layerDeviceToolkit,
   layerHtmlToolkit,
   layerMessageToolkit,
-).pipe(
-  Layer.provide(ProviderUsageLimitsMcpService.layer),
-  Layer.provide(UsageLimitsService.layer),
-);
+).pipe(Layer.provide(ProviderUsageLimitsMcpService.layer), Layer.provide(UsageLimitsService.layer));
 
 const enabledWhenFallbackClient = {
   protocolVersion: "2025-06-18",
