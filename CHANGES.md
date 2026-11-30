@@ -315,6 +315,28 @@ The viewer lives in `packages/client-runtime/src/modelViewer.ts`. When
 upstream reworks file previews, route model files to the same viewer and keep
 the server's preview MIME and workspace-path gates allowing these extensions.
 
+## Service realignment after in-app updates
+
+Requested on 2026-11-08; restored on 2026-11-30 after a rebase dropped it.
+
+**Update server** in the app hands the update to the boot service's launcher,
+which records the new version only in its state file. The systemd unit, launch
+agent or scheduled task kept starting the first install's runtime, without
+settings added by newer renderers. Once the launcher commits an update, the new
+server rewrites it for the new runtime, as `t3 update` does, without restarting
+anything. The service runs its new definition from its next restart. Upstream
+now repoints the `t3` launchers itself in `prepareTrial`.
+
+- `BootService.realign` rewrites the unit only when it serves this T3 home, the
+  launcher state names this version with no pending update, and the runtime is
+  complete. It reloads systemd, re-registers a scheduled task (a disabled task
+  stays disabled), leaves launchd for its next bootstrap, and leaves service
+  state and the restart-pending marker alone.
+- Failures are logged and never fail or roll back the committed update.
+
+If upstream realigns the service after launcher updates itself, adopt its
+implementation and drop this one.
+
 ## No telemetry to the T3 Code makers
 
 Requested on 2026-11-30. Nothing this fork runs may send usage data, traces, crash

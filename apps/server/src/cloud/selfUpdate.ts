@@ -22,6 +22,7 @@ import * as Queue from "effect/Queue";
 import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 
 import {
@@ -50,6 +51,7 @@ import {
   prunePinnedRuntimes,
 } from "./pinnedRuntime.ts";
 import { readAlwaysOn } from "./alwaysOn.ts";
+import * as BootService from "./bootService.ts";
 import { bootServiceProgramOf, bootServiceUnitPath } from "./bootService.ts";
 import { runStagedServicePreflight } from "./servicePreflight.ts";
 import * as ServiceLauncherClient from "./serviceLauncherClient.ts";
@@ -148,6 +150,33 @@ export const pruneRuntimes = Effect.fn("cloud.server_self_update.prune")(functio
   }
   return removed;
 });
+
+/**
+ * The launcher commits an in-app update to its state file only, so the unit keeps starting the
+ * runtime it replaced. Point it at this one without restarting anything; the update already
+ * committed, so failures are only logged.
+ */
+export const realignAfterServiceUpdate = Effect.fn("cloud.server_self_update.realign_after_update")(
+  function* (input: { readonly baseDir: string; readonly logsDir: string }) {
+    const realigned = yield* BootService.BootService.pipe(
+      Effect.flatMap((service) => service.realign),
+      Effect.provide(
+        BootService.layer({ ...input, cliVersion: packageJson.version }).pipe(
+          Layer.provide(ProcessRunner.layer),
+          Layer.provide(FetchHttpClient.layer),
+        ),
+      ),
+    );
+    if (realigned) {
+      yield* Effect.logInfo(
+        "Pointed the background service at the updated runtime; it applies at the next restart.",
+      );
+    }
+  },
+  Effect.catchCause((cause) =>
+    Effect.logWarning("Could not realign the background service with the update.", { cause }),
+  ),
+);
 
 /** The client checks this when planning; the host checks again because its database may have
  * moved on since (another client updated it). Stable and Nightly each build their own commits,

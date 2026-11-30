@@ -29,6 +29,7 @@ function makeTestService(serviceStatus: BootService.BootServiceStatus) {
   const installOptions: Array<Parameters<BootService.BootService["Service"]["install"]>[0]> = [];
   const uninstalls: Array<true> = [];
   const service = BootService.BootService.of({
+    realign: Effect.succeed(false),
     status: Effect.succeed(serviceStatus),
     withStopped: (operation) => operation,
     restart: Effect.succeed(serviceStatus.installed ? "restarted" : "skipped"),
