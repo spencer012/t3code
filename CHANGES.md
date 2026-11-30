@@ -243,3 +243,47 @@ can be published. Keep that rule when merging upstream changes to `AGENTS.md`.
 This branch's history was rewritten on 2026-10-19 to remove such details. Local
 branches created before then, including `backup/*`, still contain them and must
 not be pushed.
+
+## No telemetry to the T3 Code makers
+
+Requested on 2026-11-30. Nothing this fork runs may send usage data, traces, crash
+reports, or agent feedback to the T3 Code makers. Telemetry the user configures for
+themselves stays: `T3CODE_OTLP_*` / `OTEL_*` exporters, local traces, and resource
+telemetry.
+
+- **Product analytics are deleted.** `apps/server/src/telemetry/` (the PostHog
+  `AnalyticsService` and everything that fed it: feature usage, identify, provider
+  usage, delegated-task and MCP tool analytics, the boot heartbeat, ChatGPT sign-in
+  tracking, guest-share events, and the `layerWsRpc` client analytics props) is gone.
+  When upstream adds a new `analytics.record`, feature-usage tap, or anything else that
+  needs `AnalyticsService`, drop the call instead of restoring the service.
+- **Agent feedback is local only.** The `t3_feedback` tool, `t3 feedback`, the approval
+  card, and the setting stay. `FeedbackStore` saves each report in `agent_feedback` and
+  never hands it on; `sent` there means saved. Read reports with `t3 feedback list`.
+  User-facing copy says reports stay on this machine. The MCP tool description and the
+  agent-facing card summary still say "T3 team": changing model-facing text needs the
+  evals in `evals/README.md`, so that was left for later.
+- **Relay traces are never exported.** `RelayTracing.layer` in
+  `packages/shared/src/relayTracing.ts` always yields no tracer, the server reports
+  `relayTracingAllowed: false` to every client, and mobile's connection-trace config
+  resolves to nothing. Keep these no-ops when upstream changes the exporter.
+- **Mobile crash reports and startup timings stay on the device.** Expo Observe
+  always points at `https://observe.invalid` and `crashReportingAvailable` is `false`,
+  which also hides the setting.
+- **Clients send no analytics in their connection URL.** `readClientOwnerParams`
+  returns nothing and `appendClientConnectionParams` adds nothing, so no account or
+  device hashes, surface, OS, or device model reach any server, including upstream ones.
+
+## T3 cloud entry points disabled
+
+Requested on 2026-11-30. T3 Connect, the makers' relay, and their Clerk sign-in are
+switched off at the entry points rather than deleted, to keep rebases small.
+
+- Web and mobile `resolveCloudPublicConfig` return no Clerk key, relay URL, or trace
+  config whatever the build provides, so `hasCloudPublicConfig()` is false and every
+  cloud UI hides itself.
+- The server bakes in no relay URL, Clerk key, CLI OAuth client, or trace collector.
+  Only setting the `T3CODE_RELAY_URL` / `T3CODE_CLERK_*` variables by hand reaches the
+  makers' cloud from the server CLI.
+- Keep these resolvers neutered when merging; new cloud UI should already be gated on
+  `hasCloudPublicConfig()`.
