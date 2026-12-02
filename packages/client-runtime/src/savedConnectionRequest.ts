@@ -6,7 +6,7 @@ import {
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import { mFallback, msg } from "gt-i18n";
-import type { MFunctionType } from "gt-i18n/types";
+import type { M } from "gt-i18n";
 import * as Option from "effect/Option";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as ConnectionOnboarding from "./connection/onboarding.ts";
@@ -105,27 +105,27 @@ export const executeSavedConnectionRequest = Effect.fnUntraced(function* (
 
 export function savedConnectionOutcomeText(
   card: SavedConnectionRequestResult,
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ) {
   const label = card.resultLabel ?? card.label;
   switch (card.connectionStatus) {
     case "pending":
       if (card.operation === "remove") {
-        return resolve(msg("Remove {label} from this app?", { label: card.label }));
+        return resolve(msg`Remove ${{ label: card.label }} from this app?`);
       }
       return card.host !== undefined && card.label !== card.host
-        ? resolve(msg("Add {label} ({host}) to this app?", { label: card.label, host: card.host }))
-        : resolve(msg("Add {label} to this app?", { label: card.label }));
+        ? resolve(msg`Add ${{ label: card.label }} (${{ host: card.host }}) to this app?`)
+        : resolve(msg`Add ${{ label: card.label }} to this app?`);
     case "claimed":
       return resolve(msg("Another window is handling this saved connection request."));
     case "added":
-      return resolve(msg("Added {label} in the app that answered.", { label }));
+      return resolve(msg`Added ${{ label }} in the app that answered.`);
     case "removed":
-      return resolve(msg("Removed {label} in the app that answered.", { label }));
+      return resolve(msg`Removed ${{ label }} in the app that answered.`);
     case "declined":
       return card.operation === "remove"
-        ? resolve(msg("Declined to remove {label}.", { label: card.label }))
-        : resolve(msg("Declined to add {label}.", { label: card.label }));
+        ? resolve(msg`Declined to remove ${{ label: card.label }}.`)
+        : resolve(msg`Declined to add ${{ label: card.label }}.`);
     case "failed":
       // Server-authored, shared with the agent's tool result, so it stays English.
       return SAVED_CONNECTION_FAILURE_MESSAGES[card.failure ?? "client_failed"];

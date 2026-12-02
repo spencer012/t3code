@@ -53,7 +53,7 @@ export function SavedConnectionRequestCard(props: {
         },
       });
       if (claimed._tag === "Failure") {
-        setError(gt("Could not answer this card. Refresh the thread and try again."));
+        setError(gt`Could not answer this card. Refresh the thread and try again.`);
         return;
       }
       if (action === "decline" || claimed.value.request.connectionStatus !== "claimed") return;
@@ -80,7 +80,7 @@ export function SavedConnectionRequestCard(props: {
     if (finished._tag === "Failure") {
       setNeedsReceipt(true);
       setError(
-        gt("The app finished the action but could not notify the agent. Retry sending its result."),
+        gt`The app finished the action but could not notify the agent. Retry sending its result.`,
       );
     } else {
       completion.current = null;
@@ -106,17 +106,15 @@ export function SavedConnectionRequestCard(props: {
     >
       <p className="text-sm font-medium">
         {busy
-          ? gt("Updating saved connections...")
+          ? gt`Updating saved connections...`
           : savedConnectionOutcomeText({ ...item, turnItemId: item.id }, m)}
       </p>
       {actionable ? (
         <>
           <p className="text-xs text-muted-foreground">
             {item.operation === "remove"
-              ? gt(
-                  "This forgets the connection, credentials, and cached threads on this device. The remote machine stays running.",
-                )
-              : gt("This app will redeem the pairing link and save the connection.")}
+              ? gt`This forgets the connection, credentials, and cached threads on this device. The remote machine stays running.`
+              : gt`This app will redeem the pairing link and save the connection.`}
           </p>
           <div className="flex items-center gap-2">
             <Button
@@ -125,8 +123,8 @@ export function SavedConnectionRequestCard(props: {
               onClick={() => void send("claim")}
             >
               {item.operation === "add"
-                ? gt("Add", { $context: "verb, saves a connection" })
-                : gt("Remove", { $context: "verb, forgets a saved connection" })}
+                ? gt({ context: "verb, saves a connection" })`Add`
+                : gt({ context: "verb, forgets a saved connection" })`Remove`}
             </Button>
             <Button
               disabled={busy || !allowed}
