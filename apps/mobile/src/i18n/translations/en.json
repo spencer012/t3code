@@ -2376,9 +2376,7 @@
   "27c4ea0622dd8d08": "No environments connected yet.",
   "20fb17df3ae85930": "Tap + to add one.",
   "30744965b7824336": "Off",
-  "a0027242afc82925": "Agents send no feedback to the T3 team.",
   "67b629d0f2dcabdb": "When I ask",
-  "0c642bfe7530bfda": "When you ask, you see a short report and send it if you approve.",
   "7649181bd2173f19": "Automatic",
   "1c3550ca6f3e631a": "Agents also report T3 Code problems they hit on their own.",
   "7f4410b72f4ab572": ["Beta: ", ["feature"]],
@@ -3384,13 +3382,10 @@
   "334d39ccc4da3883": "Enter values securely",
   "60bdf5a1798475b3": "Enter securely",
   "11635de46626cc0f": "Decline",
-  "40a7e6fe2f6fce24": "Feedback for the T3 team",
   "04c01f2b2fd9f85e": "Send this report to the T3 team?",
   "b8cf226928423636": "This is everything that leaves your machine. Nothing is sent unless you tap Send.",
   "840a2c62208b6191": "Include the conversation",
   "3edaf4f782a485b3": "Only someone who can run agents on this machine can send or decline it.",
-  "3c1b66a2c683daa3": "Send",
-  "931fd6b251190295": "Don't send",
   "acb2dde56f6e0bf1": "Hide",
   "ed0e83be5c4c238b": "Show",
   "76039f6be23b0a56": "Quote",
@@ -3610,7 +3605,6 @@
     ]
   ],
   "dbee4a379a014b98": "Fill in the pending answers",
-  "ae12c2b2be63ee1b": "Or type a custom answer",
   "3e6dabf84db3ba18": "Submit answers",
   "fab1b6c87b210073": "Dismiss without answering",
   "c6fddc4b4b84daae": "This connection cannot submit answers.",
@@ -4486,9 +4480,6 @@
     " on the server."
   ],
   "a279312cbf1d834e": "Waiting in the original thread",
-  "ba8d5d38bac36bdf": "Sent",
-  "d9fb5f81e4193e31": "Not sent",
-  "f41c35d5ff8f3efe": "Closed without sending",
   "d71f604a01deec35": "Bug",
   "000365af57580164": "Confusing",
   "a76918a50ac00025": "Missing capability",
@@ -11952,7 +11943,6 @@
   "c8c52fccfab3ed12": "Inactive days",
   "bd1801b4c1402c9f": "Auto-settle defaults differ",
   "a39859173ceced06": "Fold working and monitoring threads into a Working section. They return to the top of the list when they need you. While this is on, active threads are ordered by time and cannot be moved.",
-  "3a260203f2c67208": "Reports go to the T3 team. A report you ask for is shown to you first in a card, with an outline of recent turns. Turn on Include the conversation there to add the messages of the turns the report is about.",
   "dd96626316161779": ["Download ", ["model"], "?"],
   "99efdf5c165f63db": [
     ["environment"],
@@ -12115,10 +12105,7 @@
   ],
   "cd33167e7c49cac0": "This action needs a saved thread.",
   "bd011a70a5d3a000": "Could not pull",
-  "4e0710d19dfc2e7e": "Send this report to the T3 team?",
-  "bddfc683c21e1362": "This is everything that leaves your machine. Nothing is sent unless you tap Send.",
   "bf19826f81484328": "Include the conversation",
-  "ddb7e6f8ce99e657": "Only someone who can run agents on this machine can send or decline it.",
   "47d48991411b7be7": "Keep the current session",
   "c3b53d05717c10dd": "Source control",
   "f857fb59247dda45": "Move this thread to another machine?",
@@ -13882,6 +13869,45 @@
     "% used by now"
   ],
   "7a101aceb8045610": [
-    ["count", "plural", { "one": [["count"], " running"], "other": [["count"], " running"] }]
-  ]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " running"],
+        "other": [["count"], " running"]
+      }
+    ]
+  ],
+  "a88a5f313dac798f": "Saved",
+  "58f04cd10c2f65f4": "Not saved",
+  "caa7bb4d9b65d133": "Closed without saving",
+  "5ef730c06ad5d280": ["Remove ", ["label"], " from this app?"],
+  "28c82870e78baf39": ["Add ", ["label"], " (", ["host"], ") to this app?"],
+  "2e1404d178937d74": ["Add ", ["label"], " to this app?"],
+  "72398b2ab54dd454": "Another window is handling this saved connection request.",
+  "9dcc43089d2883ec": ["Added ", ["label"], " in the app that answered."],
+  "548f68891aa5b2dc": ["Removed ", ["label"], " in the app that answered."],
+  "55f9cb46a630747b": ["Declined to remove ", ["label"], "."],
+  "61f3d6578e115fa7": ["Declined to add ", ["label"], "."],
+  "e09af557d06df9fa": [["operation"], " ", ["label"], ". Open the desktop or web app to answer."],
+  "b05d73377dbef911": "Agent feedback report",
+  "461d2709ee66419a": ["About ", ["appName"]],
+  "7e71af3f18cfa481": [
+    "Custom build. Update it from the desktop app or with",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " on this machine."
+  ],
+  "56b8ca3e316060d8": "Agents write no feedback reports.",
+  "87adca0e4a5f3954": "When you ask, you see a short report and save it if you approve.",
+  "a196747d2fe13084": "Reports stay on this machine. A report you ask for is shown to you first in a card, with an outline of recent turns. Turn on Include the conversation there to add the messages of the turns the report is about.",
+  "9d0b4fc88b00d724": "Don't save",
+  "c38b6f15da26fa96": "Save this report on this machine?",
+  "2632b0e7b1457548": "Reports never leave this machine. Nothing is saved unless you tap Save.",
+  "c057027cab3d8694": "Only someone who can run agents on this machine can save or decline it.",
+  "f0974c4ebb196184": "Type your answer",
+  "d45959d0f950fe7d": "Type your own answer, or add a note to the selected option"
 }

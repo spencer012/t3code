@@ -2299,9 +2299,7 @@
   "27c4ea0622dd8d08": "まだ接続されている環境はありません。",
   "20fb17df3ae85930": "+ をタップして追加します。",
   "30744965b7824336": "オフ",
-  "a0027242afc82925": "エージェントは T3 チームにフィードバックを送信しません。",
   "67b629d0f2dcabdb": "依頼したとき",
-  "0c642bfe7530bfda": "依頼すると短いレポートが表示され、承認した場合に送信します。",
   "7649181bd2173f19": "自動",
   "1c3550ca6f3e631a": "エージェントが自ら遭遇した T3 Code の問題も報告します。",
   "7f4410b72f4ab572": ["ベータ: ", ["feature"]],
@@ -3310,13 +3308,10 @@
   "334d39ccc4da3883": "値を安全に入力",
   "60bdf5a1798475b3": "安全に入力",
   "11635de46626cc0f": "拒否",
-  "40a7e6fe2f6fce24": "T3 チームへのフィードバック",
   "04c01f2b2fd9f85e": "このレポートを T3 チームに送信しますか？",
   "b8cf226928423636": "この内容だけがこのマシンから送信されます。「送信」をタップするまで何も送信されません。",
   "840a2c62208b6191": "会話を含める",
   "3edaf4f782a485b3": "このマシンでエージェントを実行できる人だけが、送信または拒否できます。",
-  "3c1b66a2c683daa3": "送信",
-  "931fd6b251190295": "送信しない",
   "acb2dde56f6e0bf1": "非表示",
   "ed0e83be5c4c238b": "表示",
   "76039f6be23b0a56": "引用",
@@ -3532,7 +3527,6 @@
     ]
   ],
   "dbee4a379a014b98": "未回答の項目を入力してください",
-  "ae12c2b2be63ee1b": "またはカスタムの回答を入力",
   "3e6dabf84db3ba18": "回答を送信",
   "fab1b6c87b210073": "回答せずに閉じる",
   "c6fddc4b4b84daae": "この接続では回答を送信できません。",
@@ -4429,9 +4423,6 @@
     " を設定してください。"
   ],
   "a279312cbf1d834e": "元のスレッドで待機中",
-  "ba8d5d38bac36bdf": "送信済み",
-  "d9fb5f81e4193e31": "未送信",
-  "f41c35d5ff8f3efe": "送信せずに閉じました",
   "d71f604a01deec35": "不具合",
   "000365af57580164": "分かりにくい",
   "a76918a50ac00025": "機能の不足",
@@ -11496,7 +11487,6 @@
   "c8c52fccfab3ed12": "非アクティブ日数",
   "bd1801b4c1402c9f": "自動で対応済みにするデフォルトが異なります",
   "a39859173ceced06": "作業中と監視中のスレッドを「作業中」セクションにまとめます。対応が必要になると一覧の先頭に戻ります。オンの間、アクティブなスレッドは時刻順に並び、移動できません。",
-  "3a260203f2c67208": "レポートは T3 チームに送信されます。依頼したレポートは、最近のターンの概要とともに、まずカードで表示されます。レポートの対象となるターンのメッセージ本文を加えるには、そこで「会話を含める」をオンにします。",
   "dd96626316161779": [["model"], " をダウンロードしますか？"],
   "99efdf5c165f63db": [
     ["environment"],
@@ -11663,10 +11653,7 @@
   ],
   "cd33167e7c49cac0": "この操作には保存済みのスレッドが必要です。",
   "bd011a70a5d3a000": "プルできませんでした",
-  "4e0710d19dfc2e7e": "このレポートを T3 チームに送信しますか？",
-  "bddfc683c21e1362": "この内容だけがこのマシンから送信されます。「送信」をタップするまで何も送信されません。",
   "bf19826f81484328": "会話を含める",
-  "ddb7e6f8ce99e657": "このマシンでエージェントを実行できる人だけが、送信または拒否できます。",
   "47d48991411b7be7": "現在のセッションを維持",
   "c3b53d05717c10dd": "ソース管理",
   "f857fb59247dda45": "このスレッドを別のマシンに移動しますか？",
@@ -13322,6 +13309,45 @@
     "% 使用済み"
   ],
   "7a101aceb8045610": [
-    ["count", "plural", { "one": [["count"], " 件実行中"], "other": [["count"], " 件実行中"] }]
-  ]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " 件実行中"],
+        "other": [["count"], " 件実行中"]
+      }
+    ]
+  ],
+  "a88a5f313dac798f": "Saved",
+  "58f04cd10c2f65f4": "Not saved",
+  "caa7bb4d9b65d133": "Closed without saving",
+  "5ef730c06ad5d280": [["label"], " をこのアプリから削除しますか？"],
+  "28c82870e78baf39": [["label"], "（", ["host"], "）をこのアプリに追加しますか？"],
+  "2e1404d178937d74": [["label"], " をこのアプリに追加しますか？"],
+  "72398b2ab54dd454": "別のウィンドウがこの保存済み接続のリクエストを処理しています。",
+  "9dcc43089d2883ec": ["応答したアプリに ", ["label"], " を追加しました。"],
+  "548f68891aa5b2dc": ["応答したアプリから ", ["label"], " を削除しました。"],
+  "55f9cb46a630747b": [["label"], " の削除を拒否しました。"],
+  "61f3d6578e115fa7": [["label"], " の追加を拒否しました。"],
+  "e09af557d06df9fa": [["operation"], " ", ["label"], ". Open the desktop or web app to answer."],
+  "b05d73377dbef911": "Agent feedback report",
+  "461d2709ee66419a": ["About ", ["appName"]],
+  "7e71af3f18cfa481": [
+    "Custom build. Update it from the desktop app or with",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " on this machine."
+  ],
+  "56b8ca3e316060d8": "Agents write no feedback reports.",
+  "87adca0e4a5f3954": "When you ask, you see a short report and save it if you approve.",
+  "a196747d2fe13084": "Reports stay on this machine. A report you ask for is shown to you first in a card, with an outline of recent turns. Turn on Include the conversation there to add the messages of the turns the report is about.",
+  "9d0b4fc88b00d724": "Don't save",
+  "c38b6f15da26fa96": "Save this report on this machine?",
+  "2632b0e7b1457548": "Reports never leave this machine. Nothing is saved unless you tap Save.",
+  "c057027cab3d8694": "Only someone who can run agents on this machine can save or decline it.",
+  "f0974c4ebb196184": "回答を入力",
+  "d45959d0f950fe7d": "独自の回答を入力するか、選択したオプションにメモを追加してください"
 }

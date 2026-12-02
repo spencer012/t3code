@@ -2294,9 +2294,7 @@
   "27c4ea0622dd8d08": "尚未连接任何环境。",
   "20fb17df3ae85930": "轻点 + 添加一个。",
   "30744965b7824336": "关闭",
-  "a0027242afc82925": "智能体不会向 T3 团队发送反馈。",
   "67b629d0f2dcabdb": "当我要求时",
-  "0c642bfe7530bfda": "当你要求时，会先看到一份简短报告，经你批准后再发送。",
   "7649181bd2173f19": "自动",
   "1c3550ca6f3e631a": "智能体还会主动报告自己遇到的 T3 Code 问题。",
   "7f4410b72f4ab572": ["测试版：", ["feature"]],
@@ -3230,13 +3228,10 @@
   "334d39ccc4da3883": "安全输入值",
   "60bdf5a1798475b3": "安全输入",
   "11635de46626cc0f": "拒绝",
-  "40a7e6fe2f6fce24": "给 T3 团队的反馈",
   "04c01f2b2fd9f85e": "将这份报告发送给 T3 团队？",
   "b8cf226928423636": "只有这些内容会从你的机器发送出去。轻点“发送”前，不会发送任何内容。",
   "840a2c62208b6191": "包含对话",
   "3edaf4f782a485b3": "只有能在这台机器上运行智能体的人，才能发送或拒绝这份报告。",
-  "3c1b66a2c683daa3": "发送",
-  "931fd6b251190295": "不发送",
   "acb2dde56f6e0bf1": "隐藏",
   "ed0e83be5c4c238b": "显示",
   "76039f6be23b0a56": "引用",
@@ -3453,7 +3448,6 @@
     ]
   ],
   "dbee4a379a014b98": "填写待回答的问题",
-  "ae12c2b2be63ee1b": "或输入自定义答案",
   "3e6dabf84db3ba18": "提交答案",
   "fab1b6c87b210073": "不回答并关闭",
   "c6fddc4b4b84daae": "此连接无法提交答案。",
@@ -4295,9 +4289,6 @@
     "。"
   ],
   "a279312cbf1d834e": "正在原始对话中等待",
-  "ba8d5d38bac36bdf": "已发送",
-  "d9fb5f81e4193e31": "未发送",
-  "f41c35d5ff8f3efe": "已关闭，未发送",
   "d71f604a01deec35": "错误",
   "000365af57580164": "难以理解",
   "a76918a50ac00025": "缺少功能",
@@ -11287,10 +11278,7 @@
   ],
   "cd33167e7c49cac0": "此操作需要已保存的会话。",
   "bd011a70a5d3a000": "无法拉取",
-  "4e0710d19dfc2e7e": "将这份报告发送给 T3 团队？",
-  "bddfc683c21e1362": "只有这些内容会从你的机器发送出去。轻点“发送”前，不会发送任何内容。",
   "bf19826f81484328": "包含对话",
-  "ddb7e6f8ce99e657": "只有能在这台机器上运行智能体的人，才能发送或拒绝这份报告。",
   "47d48991411b7be7": "保留当前上下文",
   "c3b53d05717c10dd": "版本控制",
   "f857fb59247dda45": "将此会话移动到另一台机器？",
@@ -12939,6 +12927,45 @@
     "%"
   ],
   "7a101aceb8045610": [
-    ["count", "plural", { "one": [["count"], " 个正在运行"], "other": [["count"], " 个正在运行"] }]
-  ]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " 个正在运行"],
+        "other": [["count"], " 个正在运行"]
+      }
+    ]
+  ],
+  "a88a5f313dac798f": "Saved",
+  "58f04cd10c2f65f4": "Not saved",
+  "caa7bb4d9b65d133": "Closed without saving",
+  "5ef730c06ad5d280": ["要从此应用中移除 ", ["label"], " 吗？"],
+  "28c82870e78baf39": ["要将 ", ["label"], "（", ["host"], "）添加到此应用吗？"],
+  "2e1404d178937d74": ["要将 ", ["label"], " 添加到此应用吗？"],
+  "72398b2ab54dd454": "另一个窗口正在处理此已保存连接请求。",
+  "9dcc43089d2883ec": ["已在响应的应用中添加 ", ["label"], "。"],
+  "548f68891aa5b2dc": ["已在响应的应用中移除 ", ["label"], "。"],
+  "55f9cb46a630747b": ["已拒绝移除 ", ["label"], "。"],
+  "61f3d6578e115fa7": ["已拒绝添加 ", ["label"], "。"],
+  "e09af557d06df9fa": [["operation"], " ", ["label"], ". Open the desktop or web app to answer."],
+  "b05d73377dbef911": "Agent feedback report",
+  "461d2709ee66419a": ["About ", ["appName"]],
+  "7e71af3f18cfa481": [
+    "Custom build. Update it from the desktop app or with",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " on this machine."
+  ],
+  "56b8ca3e316060d8": "Agents write no feedback reports.",
+  "87adca0e4a5f3954": "When you ask, you see a short report and save it if you approve.",
+  "a196747d2fe13084": "Reports stay on this machine. A report you ask for is shown to you first in a card, with an outline of recent turns. Turn on Include the conversation there to add the messages of the turns the report is about.",
+  "9d0b4fc88b00d724": "Don't save",
+  "c38b6f15da26fa96": "Save this report on this machine?",
+  "2632b0e7b1457548": "Reports never leave this machine. Nothing is saved unless you tap Save.",
+  "c057027cab3d8694": "Only someone who can run agents on this machine can save or decline it.",
+  "f0974c4ebb196184": "输入你的回答",
+  "d45959d0f950fe7d": "输入你自己的回答，或为所选选项添加备注"
 }

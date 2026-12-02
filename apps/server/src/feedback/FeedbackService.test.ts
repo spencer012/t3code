@@ -449,17 +449,16 @@ it.effect("scrubs the caller's private values and stores reports on this machine
   }),
 );
 
-it.effect("names the failed call a report follows, and sends each problem once a day", () =>
+it.effect("names the failed call a report follows, and saves each problem as new once a day", () =>
   Effect.gen(function* () {
-    const { runId, events, cards, layer } = yield* harness;
+    const { runId, cards, layer } = yield* harness;
     yield* Effect.gen(function* () {
       const feedback = yield* Feedback.FeedbackService;
       const failures = yield* ToolFailures.ToolFailures;
-      const sentCodes = Ref.get(events).pipe(
-        Effect.map((rows) =>
-          rows.map(([, properties]) => (properties as { errorCode?: string }).errorCode),
-        ),
-      );
+      const sql = yield* SqlClient.SqlClient;
+      const sentCodes = sql<{ readonly error_code: string | null }>`
+        SELECT error_code FROM agent_feedback WHERE sent = 1 AND user_requested = 0
+        ORDER BY rowid`.pipe(Effect.map((rows) => rows.map((row) => row.error_code ?? undefined)));
       const report = feedback
         .submit(input, fromThread)
         .pipe(Effect.map((stored) => "sent" in stored && stored.sent));
@@ -486,7 +485,9 @@ it.effect("names the failed call a report follows, and sends each problem once a
 
       // A report the user approves is always sent, and carries no code.
       yield* approved(cards, requested);
-      expect((yield* Ref.get(events)).at(-1)?.[1]).not.toHaveProperty("errorCode");
+      const [latest] = yield* sql<{ readonly error_code: string | null }>`
+        SELECT error_code FROM agent_feedback WHERE user_requested = 1`;
+      expect(latest?.error_code).toBeNull();
 
       // A day on, each problem is sent again, so a fix shows as reports that stop.
       yield* TestClock.adjust("24 hours");

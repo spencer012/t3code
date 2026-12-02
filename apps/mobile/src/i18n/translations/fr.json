@@ -2415,9 +2415,7 @@
   "27c4ea0622dd8d08": "Aucun environnement connecté pour l’instant.",
   "20fb17df3ae85930": "Touchez + pour en ajouter une.",
   "30744965b7824336": "Désactivé",
-  "a0027242afc82925": "Les agents n'envoient aucun retour à l'équipe T3.",
   "67b629d0f2dcabdb": "À ma demande",
-  "0c642bfe7530bfda": "À votre demande, un court rapport vous est présenté et vous l'envoyez si vous l'approuvez.",
   "7649181bd2173f19": "Automatique",
   "1c3550ca6f3e631a": "Les agents signalent aussi spontanément les problèmes qu'ils rencontrent dans T3 Code.",
   "7f4410b72f4ab572": ["Bêta : ", ["feature"]],
@@ -3456,13 +3454,10 @@
   "334d39ccc4da3883": "Saisir les valeurs de façon sécurisée",
   "60bdf5a1798475b3": "Saisir de façon sécurisée",
   "11635de46626cc0f": "Refuser",
-  "40a7e6fe2f6fce24": "Retour pour l'équipe T3",
   "04c01f2b2fd9f85e": "Envoyer ce rapport à l'équipe T3 ?",
   "b8cf226928423636": "Voici tout ce qui quitte votre machine. Rien n'est envoyé tant que vous n'appuyez pas sur Envoyer.",
   "840a2c62208b6191": "Inclure la conversation",
   "3edaf4f782a485b3": "Seule une personne autorisée à exécuter des agents sur cette machine peut l'envoyer ou le refuser.",
-  "3c1b66a2c683daa3": "Envoyer",
-  "931fd6b251190295": "Ne pas envoyer",
   "acb2dde56f6e0bf1": "Masquer",
   "ed0e83be5c4c238b": "Afficher",
   "76039f6be23b0a56": "Citation",
@@ -3683,7 +3678,6 @@
     ]
   ],
   "dbee4a379a014b98": "Complétez les réponses en attente",
-  "ae12c2b2be63ee1b": "Ou saisissez une réponse personnalisée",
   "3e6dabf84db3ba18": "Envoyer les réponses",
   "fab1b6c87b210073": "Ignorer sans répondre",
   "c6fddc4b4b84daae": "Cette connexion ne peut pas envoyer de réponses.",
@@ -4587,9 +4581,6 @@
     " sur le serveur."
   ],
   "a279312cbf1d834e": "En attente dans le fil d'origine",
-  "ba8d5d38bac36bdf": "Envoyé",
-  "d9fb5f81e4193e31": "Non envoyé",
-  "f41c35d5ff8f3efe": "Fermé sans envoi",
   "d71f604a01deec35": "Bug",
   "000365af57580164": "Peu clair",
   "a76918a50ac00025": "Fonctionnalité manquante",
@@ -12197,7 +12188,6 @@
   "c8c52fccfab3ed12": "Jours d’inactivité",
   "bd1801b4c1402c9f": "Les valeurs par défaut de clôture automatique diffèrent",
   "a39859173ceced06": "Regroupe les fils en cours et en surveillance dans une section En cours. Ils reviennent en haut de la liste quand ils ont besoin de vous. Tant que l’option est activée, les fils actifs sont triés par date et ne peuvent pas être déplacés.",
-  "3a260203f2c67208": "Les rapports sont envoyés à l'équipe T3. Un rapport demandé vous est d'abord présenté dans une carte, avec un résumé des derniers tours. Activez « Inclure la conversation » dans cette carte pour ajouter les messages des tours concernés par le rapport.",
   "dd96626316161779": ["Télécharger ", ["model"], " ?"],
   "99efdf5c165f63db": [
     ["environment"],
@@ -12362,10 +12352,7 @@
   ],
   "cd33167e7c49cac0": "Cette action nécessite un fil enregistré.",
   "bd011a70a5d3a000": "Pull impossible",
-  "4e0710d19dfc2e7e": "Envoyer ce rapport à l'équipe T3 ?",
-  "bddfc683c21e1362": "Voici tout ce qui quitte votre machine. Rien n'est envoyé tant que vous n'appuyez pas sur Envoyer.",
   "bf19826f81484328": "Inclure la conversation",
-  "ddb7e6f8ce99e657": "Seule une personne autorisée à exécuter des agents sur cette machine peut l'envoyer ou le refuser.",
   "47d48991411b7be7": "Garder la session actuelle",
   "c3b53d05717c10dd": "Gestion de versions",
   "f857fb59247dda45": "Déplacer ce fil vers une autre machine ?",
@@ -14146,6 +14133,45 @@
     " % utilisé à ce stade"
   ],
   "7a101aceb8045610": [
-    ["count", "plural", { "one": [["count"], " en cours"], "other": [["count"], " en cours"] }]
-  ]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " en cours"],
+        "other": [["count"], " en cours"]
+      }
+    ]
+  ],
+  "a88a5f313dac798f": "Saved",
+  "58f04cd10c2f65f4": "Not saved",
+  "caa7bb4d9b65d133": "Closed without saving",
+  "5ef730c06ad5d280": ["Retirer ", ["label"], " de cette app ?"],
+  "28c82870e78baf39": ["Ajouter ", ["label"], " (", ["host"], ") à cette app ?"],
+  "2e1404d178937d74": ["Ajouter ", ["label"], " à cette app ?"],
+  "72398b2ab54dd454": "Une autre fenêtre traite cette demande de connexion enregistrée.",
+  "9dcc43089d2883ec": [["label"], " a été ajouté dans l’app qui a répondu."],
+  "548f68891aa5b2dc": [["label"], " a été retiré dans l’app qui a répondu."],
+  "55f9cb46a630747b": ["Retrait de ", ["label"], " refusé."],
+  "61f3d6578e115fa7": ["Ajout de ", ["label"], " refusé."],
+  "e09af557d06df9fa": [["operation"], " ", ["label"], ". Open the desktop or web app to answer."],
+  "b05d73377dbef911": "Agent feedback report",
+  "461d2709ee66419a": ["About ", ["appName"]],
+  "7e71af3f18cfa481": [
+    "Custom build. Update it from the desktop app or with",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " on this machine."
+  ],
+  "56b8ca3e316060d8": "Agents write no feedback reports.",
+  "87adca0e4a5f3954": "When you ask, you see a short report and save it if you approve.",
+  "a196747d2fe13084": "Reports stay on this machine. A report you ask for is shown to you first in a card, with an outline of recent turns. Turn on Include the conversation there to add the messages of the turns the report is about.",
+  "9d0b4fc88b00d724": "Don't save",
+  "c38b6f15da26fa96": "Save this report on this machine?",
+  "2632b0e7b1457548": "Reports never leave this machine. Nothing is saved unless you tap Save.",
+  "c057027cab3d8694": "Only someone who can run agents on this machine can save or decline it.",
+  "f0974c4ebb196184": "Saisissez votre réponse",
+  "d45959d0f950fe7d": "Saisissez votre propre réponse ou ajoutez une note à l’option sélectionnée"
 }

@@ -725,10 +725,7 @@ function itemSummary(
       return resolve(msg("Thread created"));
     case "saved_connection_request":
       return resolve(
-        msg("{operation} {label}. Open the desktop or web app to answer.", {
-          operation: item.operation,
-          label: item.label,
-        }),
+        msg`${{ operation: item.operation }} ${{ label: item.label }}. Open the desktop or web app to answer.`,
       );
     case "secret_request":
       return item.label;

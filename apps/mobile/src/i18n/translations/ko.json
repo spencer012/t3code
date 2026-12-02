@@ -2323,9 +2323,7 @@
   "27c4ea0622dd8d08": "아직 연결된 환경이 없습니다.",
   "20fb17df3ae85930": "+를 탭하여 추가하세요.",
   "30744965b7824336": "끔",
-  "a0027242afc82925": "에이전트가 T3 팀에 피드백을 보내지 않습니다.",
   "67b629d0f2dcabdb": "내가 요청할 때",
-  "0c642bfe7530bfda": "요청하면 짧은 보고서가 표시되며, 승인하면 보냅니다.",
   "7649181bd2173f19": "자동",
   "1c3550ca6f3e631a": "에이전트가 직접 겪은 T3 Code 문제도 보고합니다.",
   "7f4410b72f4ab572": ["베타: ", ["feature"]],
@@ -3325,13 +3323,10 @@
   "334d39ccc4da3883": "값을 안전하게 입력",
   "60bdf5a1798475b3": "안전하게 입력",
   "11635de46626cc0f": "거절",
-  "40a7e6fe2f6fce24": "T3 팀에 보내는 피드백",
   "04c01f2b2fd9f85e": "이 보고서를 T3 팀에 보낼까요?",
   "b8cf226928423636": "이 내용만 이 컴퓨터에서 전송됩니다. 보내기를 탭하기 전에는 아무것도 전송되지 않습니다.",
   "840a2c62208b6191": "대화 포함",
   "3edaf4f782a485b3": "이 컴퓨터에서 에이전트를 실행할 수 있는 사람만 보고서를 보내거나 거절할 수 있습니다.",
-  "3c1b66a2c683daa3": "보내기",
-  "931fd6b251190295": "보내지 않기",
   "acb2dde56f6e0bf1": "숨기기",
   "ed0e83be5c4c238b": "표시",
   "76039f6be23b0a56": "인용",
@@ -3547,7 +3542,6 @@
     ]
   ],
   "dbee4a379a014b98": "대기 중인 답변을 입력하세요",
-  "ae12c2b2be63ee1b": "또는 직접 답변 입력",
   "3e6dabf84db3ba18": "답변 제출",
   "fab1b6c87b210073": "답변하지 않고 닫기",
   "c6fddc4b4b84daae": "이 연결로는 답변을 제출할 수 없습니다.",
@@ -4413,9 +4407,6 @@
     "을(를) 설정하세요."
   ],
   "a279312cbf1d834e": "원래 스레드에서 대기 중",
-  "ba8d5d38bac36bdf": "보냄",
-  "d9fb5f81e4193e31": "보내지 않음",
-  "f41c35d5ff8f3efe": "보내지 않고 닫음",
   "d71f604a01deec35": "버그",
   "000365af57580164": "이해하기 어려움",
   "a76918a50ac00025": "기능 부족",
@@ -11407,7 +11398,6 @@
   "c8c52fccfab3ed12": "비활성 일수",
   "bd1801b4c1402c9f": "자동 정리 기본값이 서로 다릅니다",
   "a39859173ceced06": "작업 중이거나 모니터링 중인 스레드를 작업 중 섹션으로 접어 둡니다. 응답이 필요해지면 목록 맨 위로 다시 올라옵니다. 켜져 있는 동안 활성 스레드는 시간순으로 정렬되며 이동할 수 없습니다.",
-  "3a260203f2c67208": "보고서는 T3 팀에 전송됩니다. 요청한 보고서는 최근 턴의 개요와 함께 먼저 카드로 표시됩니다. 보고서와 관련된 턴의 메시지 본문을 추가하려면 카드에서 '대화 포함'을 켜세요.",
   "dd96626316161779": [["model"], "을(를) 다운로드할까요?"],
   "99efdf5c165f63db": [
     ["environment"],
@@ -11570,10 +11560,7 @@
   ],
   "cd33167e7c49cac0": "이 작업에는 저장된 스레드가 필요합니다.",
   "bd011a70a5d3a000": "풀할 수 없습니다",
-  "4e0710d19dfc2e7e": "이 보고서를 T3 팀에 보낼까요?",
-  "bddfc683c21e1362": "이 내용만 이 컴퓨터에서 전송됩니다. 보내기를 탭하기 전에는 아무것도 전송되지 않습니다.",
   "bf19826f81484328": "대화 포함",
-  "ddb7e6f8ce99e657": "이 컴퓨터에서 에이전트를 실행할 수 있는 사람만 보고서를 보내거나 거절할 수 있습니다.",
   "47d48991411b7be7": "현재 세션 유지",
   "c3b53d05717c10dd": "소스 제어",
   "f857fb59247dda45": "이 스레드를 다른 머신으로 옮길까요?",
@@ -13241,6 +13228,45 @@
     "% 사용"
   ],
   "7a101aceb8045610": [
-    ["count", "plural", { "one": [["count"], "개 실행 중"], "other": [["count"], "개 실행 중"] }]
-  ]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], "개 실행 중"],
+        "other": [["count"], "개 실행 중"]
+      }
+    ]
+  ],
+  "a88a5f313dac798f": "Saved",
+  "58f04cd10c2f65f4": "Not saved",
+  "caa7bb4d9b65d133": "Closed without saving",
+  "5ef730c06ad5d280": ["이 앱에서 ", ["label"], "을(를) 제거할까요?"],
+  "28c82870e78baf39": ["이 앱에 ", ["label"], "(", ["host"], ")을(를) 추가할까요?"],
+  "2e1404d178937d74": ["이 앱에 ", ["label"], "을(를) 추가할까요?"],
+  "72398b2ab54dd454": "다른 창에서 이 저장된 연결 요청을 처리하고 있습니다.",
+  "9dcc43089d2883ec": ["응답한 앱에 ", ["label"], "을(를) 추가했습니다."],
+  "548f68891aa5b2dc": ["응답한 앱에서 ", ["label"], "을(를) 제거했습니다."],
+  "55f9cb46a630747b": [["label"], " 제거를 거부했습니다."],
+  "61f3d6578e115fa7": [["label"], " 추가를 거부했습니다."],
+  "e09af557d06df9fa": [["operation"], " ", ["label"], ". Open the desktop or web app to answer."],
+  "b05d73377dbef911": "Agent feedback report",
+  "461d2709ee66419a": ["About ", ["appName"]],
+  "7e71af3f18cfa481": [
+    "Custom build. Update it from the desktop app or with",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " on this machine."
+  ],
+  "56b8ca3e316060d8": "Agents write no feedback reports.",
+  "87adca0e4a5f3954": "When you ask, you see a short report and save it if you approve.",
+  "a196747d2fe13084": "Reports stay on this machine. A report you ask for is shown to you first in a card, with an outline of recent turns. Turn on Include the conversation there to add the messages of the turns the report is about.",
+  "9d0b4fc88b00d724": "Don't save",
+  "c38b6f15da26fa96": "Save this report on this machine?",
+  "2632b0e7b1457548": "Reports never leave this machine. Nothing is saved unless you tap Save.",
+  "c057027cab3d8694": "Only someone who can run agents on this machine can save or decline it.",
+  "f0974c4ebb196184": "답변 입력",
+  "d45959d0f950fe7d": "직접 답변을 입력하거나 선택한 옵션에 메모를 추가하세요"
 }
