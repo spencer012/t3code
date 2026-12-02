@@ -52,8 +52,7 @@ async function readModel(
   await Promise.all(
     uris.map(async (uri) => {
       const url = await resolveDependency?.(uri).catch(() => null);
-      if (!url)
-        throw new Error(m(msg`Could not load ${{ file: uri }}, which this model needs.`));
+      if (!url) throw new Error(m(msg`Could not load ${{ file: uri }}, which this model needs.`));
       dependencyUrls.set(uri, url);
     }),
   );

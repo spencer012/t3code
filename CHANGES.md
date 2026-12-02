@@ -352,7 +352,10 @@ telemetry.
   needs `AnalyticsService`, drop the call instead of restoring the service.
 - **Agent feedback is local only.** The `t3_feedback` tool, `t3 feedback`, the approval
   card, and the setting stay. `FeedbackStore` saves each report in `agent_feedback` and
-  never hands it on; `sent` there means saved. Read reports with `t3 feedback list`.
+  never hands it on; `sent` there means saved and not an unprompted repeat of the
+  same problem within upstream's window. Read reports with `t3 feedback list`.
+  Upstream notes failed tool calls for a report's `error_code` inside its MCP
+  tool-analytics wrapper, which this fork drops, so that code stays empty.
   User-facing copy says reports stay on this machine. The MCP tool description and the
   agent-facing card summary still say "T3 team": changing model-facing text needs the
   evals in `evals/README.md`, so that was left for later.
