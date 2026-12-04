@@ -1,8 +1,15 @@
-import { CALM_HOST_PRESSURE, EnvironmentId, type HostPressure, ThreadId } from "@t3tools/contracts";
+import {
+  CALM_HOST_PRESSURE,
+  DEFAULT_CLIENT_SETTINGS,
+  EnvironmentId,
+  type HostPressure,
+  ThreadId,
+} from "@t3tools/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import "~/index.css";
+import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { render } from "../../../test/render";
 import { SidebarMenu, SidebarProvider } from "../ui/sidebar";
 import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
@@ -106,5 +113,16 @@ describe("SidebarHostPressureWarning", () => {
     // The mocked configs are not reactive, so remount to read the new episode.
     await screen.rerender(<SidebarProvider key="returned">{warning}</SidebarProvider>);
     await expect.element(trigger).toBeVisible();
+  });
+
+  it("shows nothing while machine strain warnings are turned off", async () => {
+    setup({ cups: { cpu: "severe" } });
+    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, hostPressureWarningsEnabled: false });
+    try {
+      await using screen = await render(<SidebarProvider>{warning}</SidebarProvider>);
+      expect(screen.container.querySelector("[data-host-pressure]")).toBeNull();
+    } finally {
+      __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
+    }
   });
 });
