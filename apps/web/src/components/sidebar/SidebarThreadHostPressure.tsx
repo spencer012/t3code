@@ -4,6 +4,7 @@ import { hostPressureCulprit, hostPressureRanking } from "@t3tools/contracts/res
 import { useGT } from "gt-react";
 import { TriangleAlertIcon } from "lucide-react";
 
+import { useClientSettings } from "../../hooks/useSettings";
 import { environmentHostPressureAtom, environmentPresentations } from "../../state/presentation";
 import { hostPressureAgentUsage } from "./SidebarHostPressureWarning";
 
@@ -21,7 +22,8 @@ function useThreadHostPressureNote(environmentId: EnvironmentId, threadId: Threa
     environmentPresentations.presentationsAtom,
     (presentations) => presentations.get(environmentId)?.connection.phase === "connected",
   );
-  if (agent === null || !connected) return null;
+  const enabled = useClientSettings((settings) => settings.hostPressureWarningsEnabled);
+  if (agent === null || !connected || !enabled) return null;
   const usage = hostPressureAgentUsage(gt, agent, rankedBy);
   return rankedBy === "memory"
     ? gt`Using ${{ usage }} while this machine is low on memory. Stopping it helps the rest.`

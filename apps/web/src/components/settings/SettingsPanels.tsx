@@ -553,6 +553,10 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.boringSidebarMultilineRows !== DEFAULT_UNIFIED_SETTINGS.boringSidebarMultilineRows
       ? [gt`Two-line folder rows`]
       : []),
+    ...(settings.hostPressureWarningsEnabled !==
+    DEFAULT_UNIFIED_SETTINGS.hostPressureWarningsEnabled
+      ? [gt`Machine strain warnings`]
+      : []),
     ...(settings.sidebarAutoSettleAfterDays !== DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleAfterDays
       ? [gt`Auto-settle inactive threads`]
       : []),
@@ -771,6 +775,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       sidebarWorkingShelfEnabled: DEFAULT_UNIFIED_SETTINGS.sidebarWorkingShelfEnabled,
       boringSidebarEnabled: DEFAULT_UNIFIED_SETTINGS.boringSidebarEnabled,
       boringSidebarMultilineRows: DEFAULT_UNIFIED_SETTINGS.boringSidebarMultilineRows,
+      hostPressureWarningsEnabled: DEFAULT_UNIFIED_SETTINGS.hostPressureWarningsEnabled,
       sidebarAutoSettleAfterDays: DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleAfterDays,
       sidebarAutoSettleKeepPullRequests: DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleKeepPullRequests,
       sidebarAutoSettleOnMerge: DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleOnMerge,
@@ -1069,6 +1074,38 @@ export function GeneralSettingsPanel() {
           }
         />
         <BoringSidebarRow />
+        <SettingsRow
+          {...setting("host-pressure-warnings")}
+          description={
+            <T>
+              Warn in the sidebar when a machine is overloaded, short on memory, or almost out of
+              disk space, and mark the threads using the most.
+            </T>
+          }
+          resetAction={
+            settings.hostPressureWarningsEnabled !==
+            DEFAULT_UNIFIED_SETTINGS.hostPressureWarningsEnabled ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset machine strain warnings to default`}
+                onClick={() =>
+                  updateSettings({
+                    hostPressureWarningsEnabled:
+                      DEFAULT_UNIFIED_SETTINGS.hostPressureWarningsEnabled,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Switch
+              checked={settings.hostPressureWarningsEnabled}
+              onCheckedChange={(checked) =>
+                updateSettings({ hostPressureWarningsEnabled: Boolean(checked) })
+              }
+              aria-label={gt`Machine strain warnings`}
+            />
+          }
+        />
       </SettingsSection>
 
       <SettingsSection {...subsection("confirmations")}>
