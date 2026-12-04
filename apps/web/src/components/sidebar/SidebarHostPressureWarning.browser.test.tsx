@@ -1,8 +1,15 @@
-import { CALM_HOST_PRESSURE, EnvironmentId, type HostPressure, ThreadId } from "@t3tools/contracts";
+import {
+  CALM_HOST_PRESSURE,
+  DEFAULT_CLIENT_SETTINGS,
+  EnvironmentId,
+  type HostPressure,
+  ThreadId,
+} from "@t3tools/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
+import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { act, render } from "../../../test/render";
 import { SharedTooltipProvider } from "../ui/shared-tooltip";
 import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
@@ -175,5 +182,16 @@ describe("SidebarHostPressureWarning", () => {
     setup({ cups: { memory: "severe" }, nucbox: { memory: "severe" } }, ["nucbox"]);
     await using screen = await render(<SidebarHostPressureWarning />);
     expect(screen.container.textContent).toBe("Memory is slowing agents on cups");
+  });
+
+  it("shows nothing while machine strain warnings are turned off", async () => {
+    setup({ cups: { cpu: "severe" } });
+    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, hostPressureWarningsEnabled: false });
+    try {
+      await using screen = await render(<SidebarHostPressureWarning />);
+      expect(screen.container.querySelector("[data-host-pressure]")).toBeNull();
+    } finally {
+      __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
+    }
   });
 });

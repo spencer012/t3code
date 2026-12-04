@@ -5,11 +5,13 @@ import {
   hostPressureCulprit,
   hostPressureRanking,
 } from "@t3tools/contracts";
+import { AsyncResult } from "effect/reactivity";
 import { useGT } from "gt-react-native";
 import { Pressable } from "react-native";
 
 import { SymbolView } from "../../components/ui/AppSymbol";
 import * as Dialog from "../../components/ui/Dialog";
+import { mobilePreferencesAtom } from "../../state/preferences";
 import { environmentPresentations } from "../../state/presentation";
 import { environmentServerConfigsAtom } from "../../state/server";
 import { hostPressureAgentUsage } from "../home/hostPressureAgentUsage";
@@ -37,7 +39,11 @@ export function useThreadHostPressureNote(
     environmentPresentations.presentationsAtom,
     (presentations) => presentations.get(environmentId)?.connection.phase === "connected",
   );
-  if (agent === null || !connected) return null;
+  const enabled = useAtomValue(
+    mobilePreferencesAtom,
+    (result) => AsyncResult.isSuccess(result) && result.value.hostPressureWarningsEnabled !== false,
+  );
+  if (agent === null || !connected || !enabled) return null;
   const usage = hostPressureAgentUsage(gt, agent, rankedBy);
   return rankedBy === "memory"
     ? {

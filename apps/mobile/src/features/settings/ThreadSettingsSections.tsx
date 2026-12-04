@@ -234,6 +234,35 @@ export function WorkingSectionSettings() {
   );
 }
 
+export function HostPressureWarningSettings() {
+  const gt = useGT();
+  const savePreferences = useAtomCommand(saveMobilePreferences);
+  const preferences = useAtomValue(mobilePreferencesAtom);
+  const enabled =
+    AsyncResult.isSuccess(preferences) && preferences.value.hostPressureWarningsEnabled !== false;
+
+  return (
+    <View className="gap-3">
+      <SettingsSection title={gt`Warnings`}>
+        <SettingsSwitchRow
+          icon="exclamationmark.triangle"
+          label={gt`Machine strain warnings`}
+          value={enabled}
+          onValueChange={(value) => {
+            void savePreferences({ hostPressureWarningsEnabled: value });
+          }}
+        />
+      </SettingsSection>
+      <Text className="px-2 text-sm text-foreground-muted">
+        <T>
+          Warn when a machine is overloaded, short on memory, or almost out of disk space, and mark
+          the threads using the most.
+        </T>
+      </Text>
+    </View>
+  );
+}
+
 export function NewThreadSettingsSection() {
   const gt = useGT();
   const savePreferences = useAtomCommand(saveMobilePreferences);
