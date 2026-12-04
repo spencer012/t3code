@@ -13909,5 +13909,14 @@
   "2632b0e7b1457548": "Reports never leave this machine. Nothing is saved unless you tap Save.",
   "c057027cab3d8694": "Only someone who can run agents on this machine can save or decline it.",
   "f0974c4ebb196184": "Type your answer",
-  "d45959d0f950fe7d": "Type your own answer, or add a note to the selected option"
+  "d45959d0f950fe7d": "Type your own answer, or add a note to the selected option",
+  "a0027242afc82925": "Agents send no feedback to the T3 team.",
+  "0c642bfe7530bfda": "When you ask, you see a short report and send it if you approve.",
+  "40a7e6fe2f6fce24": "Feedback for the T3 team",
+  "3c1b66a2c683daa3": "Send",
+  "931fd6b251190295": "Don't send",
+  "ae12c2b2be63ee1b": "Or type a custom answer",
+  "52cc637aba4cf9bd": "Warnings",
+  "cc3e68cd847aab5c": "Machine strain warnings",
+  "20248660adc9efeb": "Warn when a machine is overloaded, short on memory, or almost out of disk space, and mark the threads using the most."
 }

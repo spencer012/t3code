@@ -15217,5 +15217,14 @@
   "2632b0e7b1457548": "Reports never leave this machine. Nothing is saved unless you tap Save.",
   "c057027cab3d8694": "Only someone who can run agents on this machine can save or decline it.",
   "f0974c4ebb196184": "Wpisz odpowiedź",
-  "d45959d0f950fe7d": "Wpisz własną odpowiedź lub dodaj notatkę do wybranej opcji"
+  "d45959d0f950fe7d": "Wpisz własną odpowiedź lub dodaj notatkę do wybranej opcji",
+  "a0027242afc82925": "Agenci nie wysyłają feedbacku zespołowi T3.",
+  "0c642bfe7530bfda": "Gdy zapytasz, widzisz krótki raport i wysyłasz go po zatwierdzeniu.",
+  "40a7e6fe2f6fce24": "Informacja zwrotna dla zespołu T3",
+  "3c1b66a2c683daa3": "Wyślij",
+  "931fd6b251190295": "Nie wysyłaj",
+  "ae12c2b2be63ee1b": "Albo wpisz własną odpowiedź",
+  "52cc637aba4cf9bd": "Ostrzeżenia",
+  "cc3e68cd847aab5c": "Ostrzeżenia o obciążeniu maszyny",
+  "20248660adc9efeb": "Ostrzegaj, gdy maszyna jest przeciążona, brakuje jej pamięci lub prawie skończyło się miejsce na dysku, i oznaczaj wątki, które zużywają najwięcej."
 }

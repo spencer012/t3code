@@ -22,6 +22,7 @@ import { memo } from "react";
 
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useNowMinute } from "../../hooks/useNowMinute";
+import { useClientSettings } from "../../hooks/useSettings";
 import { formatBytes } from "../../lib/formatBytes";
 import { useServerConfigs, useThreadShell } from "../../state/entities";
 import { environmentHostPressureAtom, environmentPresentations } from "../../state/presentation";
@@ -45,12 +46,14 @@ const DISMISSALS_KEY = "t3code:host-pressure-dismissals";
 /** Only severe pressure earns a warning: a machine that is merely busy is working as intended. */
 export const SidebarHostPressureWarning = memo(function SidebarHostPressureWarning() {
   const gt = useGT();
+  const enabled = useClientSettings((settings) => settings.hostPressureWarningsEnabled);
   const configs = useServerConfigs();
   const pressures = useAtomValue(environmentHostPressureAtom);
   const presentations = useAtomValue(environmentPresentations.presentationsAtom);
   const [dismissals, setDismissals] = useLocalStorage(DISMISSALS_KEY, [], HostPressureDismissals);
   // A timed hide ends on the minute it is due.
   const now = Date.parse(`${useNowMinute()}:00Z`);
+  if (!enabled) return null;
   const strained = [...configs].flatMap(([environmentId, config]): ReadonlyArray<Strained> => {
     const pressure = pressures.get(environmentId);
     // A disconnected machine's last sample is stale, not a current warning.

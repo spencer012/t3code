@@ -21686,5 +21686,19 @@
   "5d2cd9137b7cbfa9": [["points"], " 个点"],
   "56b8ca3e316060d8": "Agents write no feedback reports.",
   "12639117364df5f8": "When you ask, agents show you a short report about T3 Code and save it on this machine if you approve.",
-  "7a38fe8dbe5d8f45": "report bug problem save feedback agents tools automatic when i ask"
+  "7a38fe8dbe5d8f45": "report bug problem save feedback agents tools automatic when i ask",
+  "e09af557d06df9fa": [
+    [
+      "operation"
+    ],
+    " ",
+    [
+      "label"
+    ],
+    ". Open the desktop or web app to answer."
+  ],
+  "cc3e68cd847aab5c": "机器负载警告",
+  "1a7d5e2c2e3c4218": "重置机器负载警告为默认值",
+  "0564d1d02a0ed4a9": "当机器负载过高、内存不足或磁盘空间即将用尽时在侧边栏中发出警告，并标记占用最多的线程。",
+  "c8e017526ace0952": "负载过高 cpu 内存 磁盘 空间 负载 通知 警告 侧边栏"
 }

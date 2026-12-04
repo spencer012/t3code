@@ -13349,5 +13349,14 @@
   "2632b0e7b1457548": "Reports never leave this machine. Nothing is saved unless you tap Save.",
   "c057027cab3d8694": "Only someone who can run agents on this machine can save or decline it.",
   "f0974c4ebb196184": "回答を入力",
-  "d45959d0f950fe7d": "独自の回答を入力するか、選択したオプションにメモを追加してください"
+  "d45959d0f950fe7d": "独自の回答を入力するか、選択したオプションにメモを追加してください",
+  "a0027242afc82925": "エージェントは T3 チームにフィードバックを送信しません。",
+  "0c642bfe7530bfda": "依頼すると短いレポートが表示され、承認した場合に送信します。",
+  "40a7e6fe2f6fce24": "T3 チームへのフィードバック",
+  "3c1b66a2c683daa3": "送信",
+  "931fd6b251190295": "送信しない",
+  "ae12c2b2be63ee1b": "またはカスタムの回答を入力",
+  "52cc637aba4cf9bd": "警告",
+  "cc3e68cd847aab5c": "マシン負荷の警告",
+  "20248660adc9efeb": "マシンが過負荷、メモリ不足、またはディスク容量不足のときに警告し、最も多く使っているスレッドに印を付けます。"
 }

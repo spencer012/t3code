@@ -22061,5 +22061,19 @@
   "5d2cd9137b7cbfa9": ["점 ", ["points"], "개"],
   "56b8ca3e316060d8": "Agents write no feedback reports.",
   "12639117364df5f8": "When you ask, agents show you a short report about T3 Code and save it on this machine if you approve.",
-  "7a38fe8dbe5d8f45": "report bug problem save feedback agents tools automatic when i ask"
+  "7a38fe8dbe5d8f45": "report bug problem save feedback agents tools automatic when i ask",
+  "e09af557d06df9fa": [
+    [
+      "operation"
+    ],
+    " ",
+    [
+      "label"
+    ],
+    ". Open the desktop or web app to answer."
+  ],
+  "cc3e68cd847aab5c": "머신 부하 경고",
+  "1a7d5e2c2e3c4218": "머신 부하 경고 기본값으로 재설정",
+  "0564d1d02a0ed4a9": "머신이 과부하이거나 메모리가 부족하거나 디스크 공간이 거의 없을 때 사이드바에 경고하고, 가장 많이 사용하는 스레드를 표시합니다.",
+  "c8e017526ace0952": "과부하 cpu 메모리 디스크 공간 부하 알림 경고 사이드바"
 }

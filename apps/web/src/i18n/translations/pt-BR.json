@@ -23264,5 +23264,19 @@
   "5d2cd9137b7cbfa9": [["points"], " pontos"],
   "56b8ca3e316060d8": "Agents write no feedback reports.",
   "12639117364df5f8": "When you ask, agents show you a short report about T3 Code and save it on this machine if you approve.",
-  "7a38fe8dbe5d8f45": "report bug problem save feedback agents tools automatic when i ask"
+  "7a38fe8dbe5d8f45": "report bug problem save feedback agents tools automatic when i ask",
+  "e09af557d06df9fa": [
+    [
+      "operation"
+    ],
+    " ",
+    [
+      "label"
+    ],
+    ". Open the desktop or web app to answer."
+  ],
+  "cc3e68cd847aab5c": "Avisos de sobrecarga da máquina",
+  "1a7d5e2c2e3c4218": "Redefinir os avisos de sobrecarga da máquina para o padrão",
+  "0564d1d02a0ed4a9": "Avisar na barra lateral quando uma máquina estiver sobrecarregada, com pouca memória ou quase sem espaço em disco, e marcar os threads que mais consomem.",
+  "c8e017526ace0952": "sobrecarregada cpu memória espaço disco carga aviso barra lateral"
 }

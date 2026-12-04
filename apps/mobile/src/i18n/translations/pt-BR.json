@@ -14112,5 +14112,14 @@
   "2632b0e7b1457548": "Reports never leave this machine. Nothing is saved unless you tap Save.",
   "c057027cab3d8694": "Only someone who can run agents on this machine can save or decline it.",
   "f0974c4ebb196184": "Digite sua resposta",
-  "d45959d0f950fe7d": "Digite sua própria resposta ou adicione uma nota à opção selecionada"
+  "d45959d0f950fe7d": "Digite sua própria resposta ou adicione uma nota à opção selecionada",
+  "a0027242afc82925": "Os agentes não enviam feedback para a equipe do T3.",
+  "0c642bfe7530bfda": "Quando você pede, vê um breve relatório e o envia se aprovar.",
+  "40a7e6fe2f6fce24": "Feedback para a equipe do T3",
+  "3c1b66a2c683daa3": "Enviar",
+  "931fd6b251190295": "Não enviar",
+  "ae12c2b2be63ee1b": "Ou digite uma resposta personalizada",
+  "52cc637aba4cf9bd": "Avisos",
+  "cc3e68cd847aab5c": "Avisos de sobrecarga da máquina",
+  "20248660adc9efeb": "Avisar quando uma máquina estiver sobrecarregada, com pouca memória ou quase sem espaço em disco, e marcar os threads que mais consomem."
 }

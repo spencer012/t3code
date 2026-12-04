@@ -23363,5 +23363,19 @@
   "5d2cd9137b7cbfa9": [["points"], " points"],
   "56b8ca3e316060d8": "Agents write no feedback reports.",
   "12639117364df5f8": "When you ask, agents show you a short report about T3 Code and save it on this machine if you approve.",
-  "7a38fe8dbe5d8f45": "report bug problem save feedback agents tools automatic when i ask"
+  "7a38fe8dbe5d8f45": "report bug problem save feedback agents tools automatic when i ask",
+  "e09af557d06df9fa": [
+    [
+      "operation"
+    ],
+    " ",
+    [
+      "label"
+    ],
+    ". Open the desktop or web app to answer."
+  ],
+  "cc3e68cd847aab5c": "Alertes de surcharge de la machine",
+  "1a7d5e2c2e3c4218": "Réinitialiser les alertes de surcharge de la machine à la valeur par défaut",
+  "0564d1d02a0ed4a9": "Avertir dans la barre latérale quand une machine est surchargée, manque de mémoire ou d’espace disque, et signaler les fils qui consomment le plus.",
+  "c8e017526ace0952": "surchargée cpu mémoire espace disque charge alerte avertissement barre latérale"
 }

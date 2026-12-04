@@ -13974,5 +13974,14 @@
   "2632b0e7b1457548": "Reports never leave this machine. Nothing is saved unless you tap Save.",
   "c057027cab3d8694": "Only someone who can run agents on this machine can save or decline it.",
   "f0974c4ebb196184": "Skriv ditt svar",
-  "d45959d0f950fe7d": "Skriv ett eget svar eller lägg till en anteckning till det valda alternativet"
+  "d45959d0f950fe7d": "Skriv ett eget svar eller lägg till en anteckning till det valda alternativet",
+  "a0027242afc82925": "Agenter skickar ingen återkoppling till T3-teamet.",
+  "0c642bfe7530bfda": "När du ber om det visas en kort rapport som du kan godkänna och skicka.",
+  "40a7e6fe2f6fce24": "Återkoppling till T3-teamet",
+  "3c1b66a2c683daa3": "Skicka",
+  "931fd6b251190295": "Skicka inte",
+  "ae12c2b2be63ee1b": "Eller skriv ett eget svar",
+  "52cc637aba4cf9bd": "Varningar",
+  "cc3e68cd847aab5c": "Varningar om datorbelastning",
+  "20248660adc9efeb": "Varna när en dator är överbelastad, har ont om minne eller nästan slut på diskutrymme, och markera trådarna som använder mest."
 }

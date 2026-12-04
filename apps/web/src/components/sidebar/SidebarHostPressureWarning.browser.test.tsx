@@ -1,7 +1,14 @@
-import { CALM_HOST_PRESSURE, EnvironmentId, type HostPressure, ThreadId } from "@t3tools/contracts";
+import {
+  CALM_HOST_PRESSURE,
+  DEFAULT_CLIENT_SETTINGS,
+  EnvironmentId,
+  type HostPressure,
+  ThreadId,
+} from "@t3tools/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import "~/index.css";
+import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { act, render } from "../../../test/render";
 import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
 
@@ -101,5 +108,16 @@ describe("SidebarHostPressureWarning", () => {
     // The mocked configs are not reactive, so remount to read the new episode.
     await screen.rerender(<SidebarHostPressureWarning key="returned" />);
     expect(screen.container.textContent).toBe("cups is overloaded");
+  });
+
+  it("shows nothing while machine strain warnings are turned off", async () => {
+    setup({ cups: { cpu: "severe" } });
+    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, hostPressureWarningsEnabled: false });
+    try {
+      await using screen = await render(<SidebarHostPressureWarning />);
+      expect(screen.container.querySelector("[data-host-pressure]")).toBeNull();
+    } finally {
+      __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
+    }
   });
 });

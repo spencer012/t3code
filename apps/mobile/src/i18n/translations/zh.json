@@ -12967,5 +12967,14 @@
   "2632b0e7b1457548": "Reports never leave this machine. Nothing is saved unless you tap Save.",
   "c057027cab3d8694": "Only someone who can run agents on this machine can save or decline it.",
   "f0974c4ebb196184": "输入你的回答",
-  "d45959d0f950fe7d": "输入你自己的回答，或为所选选项添加备注"
+  "d45959d0f950fe7d": "输入你自己的回答，或为所选选项添加备注",
+  "a0027242afc82925": "智能体不会向 T3 团队发送反馈。",
+  "0c642bfe7530bfda": "当你要求时，会先看到一份简短报告，经你批准后再发送。",
+  "40a7e6fe2f6fce24": "给 T3 团队的反馈",
+  "3c1b66a2c683daa3": "发送",
+  "931fd6b251190295": "不发送",
+  "ae12c2b2be63ee1b": "或输入自定义答案",
+  "52cc637aba4cf9bd": "警告",
+  "cc3e68cd847aab5c": "机器负载警告",
+  "20248660adc9efeb": "当机器负载过高、内存不足或磁盘空间即将用尽时发出警告，并标记占用最多的线程。"
 }
