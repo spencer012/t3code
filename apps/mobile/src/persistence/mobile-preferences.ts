@@ -170,6 +170,8 @@ export interface Preferences {
   readonly dismissedStoreUpdate?: string;
   readonly openedWrapped2026?: boolean;
   readonly reviewPrompt?: ReviewPromptHistory;
+  /** Unset means on. */
+  readonly hostPressureWarningsEnabled?: boolean;
   /** Hardware-keyboard Return behavior in the composer. */
   readonly composerEnterBehavior?: ComposerEnterBehavior;
   readonly followUpBehavior?: FollowUpBehavior;
@@ -300,6 +302,7 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     dismissedStoreUpdate?: string;
     openedWrapped2026?: boolean;
     reviewPrompt?: ReviewPromptHistory;
+    hostPressureWarningsEnabled?: boolean;
     composerEnterBehavior?: ComposerEnterBehavior;
     followUpBehavior?: FollowUpBehavior;
     reviewDefaultSection?: ReviewDefaultSection;
@@ -466,6 +469,9 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   }
   if (isReviewPromptHistory(parsed.reviewPrompt)) {
     preferences.reviewPrompt = parsed.reviewPrompt;
+  }
+  if (typeof parsed.hostPressureWarningsEnabled === "boolean") {
+    preferences.hostPressureWarningsEnabled = parsed.hostPressureWarningsEnabled;
   }
   if (parsed.composerEnterBehavior === "send" || parsed.composerEnterBehavior === "newline") {
     preferences.composerEnterBehavior = parsed.composerEnterBehavior;
