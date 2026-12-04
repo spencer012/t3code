@@ -100,6 +100,13 @@ the last rebase:
 git log --reverse --format=%cI "$(git merge-base HEAD upstream/main)..HEAD" | head -1
 ```
 
+After each rebase, summarize the upstream commits it brought in for the developer,
+focusing on new features and critical bug fixes (requested 2026-12-04):
+
+```sh
+git log --no-merges "$(git merge-base backup/<name> upstream/main)..$(git merge-base HEAD upstream/main)"
+```
+
 Do not automatically rebase a dirty checkout or chase every upstream commit while
 a feature is being implemented. Do not resolve conflicts by blindly selecting
 all local or all upstream versions.
