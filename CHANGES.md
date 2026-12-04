@@ -390,3 +390,19 @@ switched off at the entry points rather than deleted, to keep rebases small.
   makers' cloud from the server CLI.
 - Keep these resolvers neutered when merging; new cloud UI should already be gated on
   `hasCloudPublicConfig()`.
+
+## Machine strain warnings can be turned off
+
+Requested on 2026-12-03. Upstream's host pressure notice (the sidebar pill saying a
+machine is overloaded, short on memory, or almost out of disk, plus the warning icon
+on the heaviest threads) has an on/off switch per device. It defaults to on.
+
+- Web and desktop read the client setting `hostPressureWarningsEnabled`, shown as
+  "Machine strain warnings" in Settings → General below the Working section.
+  `SidebarHostPressureWarning` and `SidebarThreadHostPressure` render nothing while it
+  is off.
+- Mobile stores the same switch as the `hostPressureWarningsEnabled` preference
+  (Settings → General → Warnings) and gates `HostPressurePill` and
+  `useThreadHostPressureNote`.
+- The server still samples and sends host pressure; only the clients hide it. When
+  upstream adds another surface for host pressure, gate it on the same setting.
