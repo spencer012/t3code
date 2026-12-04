@@ -406,3 +406,20 @@ on the heaviest threads) has an on/off switch per device. It defaults to on.
   `useThreadHostPressureNote`.
 - The server still samples and sends host pressure; only the clients hide it. When
   upstream adds another surface for host pressure, gate it on the same setting.
+
+## Windows exit watchdog
+
+Requested on 2026-12-04. On some Windows PCs (seen on an NVIDIA GPU with Electron 44)
+the closed app never exits: after its JS shutdown, Chromium's native teardown waits on a
+synchronous GPU flush that the GPU process never answers. The invisible process then
+blocks updates with "T3 Code cannot be closed".
+
+- `DesktopExitWatchdog` starts a detached `powershell.exe` from the process `exit` event
+  on Windows. It holds a handle to the main process, skips a process that started after
+  the watchdog (a reused PID), and kills only that process if it is still alive 5 s
+  later, appending a line to `exit-watchdog.log` in the desktop log directory.
+  Chromium helpers exit once main's IPC pipes close.
+- Never kill main's whole tree: during `quitAndInstall` the NSIS installer, and during a
+  relaunch Electron's relauncher, are children of main. Never run the watchdog from the
+  install directory (for example Electron as Node), or the installer would wait on it.
+- Drop this if upstream fixes the hang or adds its own exit guard.
