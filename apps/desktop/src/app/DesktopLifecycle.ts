@@ -14,6 +14,7 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
 import { stopChildProcessesBeforeExit, stopZygotesBeforeExit } from "./DesktopExitChildren.ts";
+import { armExitWatchdog } from "./DesktopExitWatchdog.ts";
 import { makeComponentLogger } from "./DesktopObservability.ts";
 import * as DesktopShutdown from "./DesktopShutdown.ts";
 import * as ElectronApp from "../electron/ElectronApp.ts";
@@ -373,6 +374,15 @@ const make = (quit: QuitState): DesktopLifecycle["Service"] => ({
     if (environment.platform === "linux" && Option.isSome(environment.appImagePath)) {
       yield* Effect.sync(() => {
         process.once("exit", () => stopZygotesBeforeExit(process.pid));
+      });
+    }
+    // "exit" is the last JS that runs (also on app.exit, which skips will-quit), and it
+    // precedes Chromium's native teardown, where the GPU flush can hang.
+    if (environment.platform === "win32") {
+      yield* Effect.sync(() => {
+        process.once("exit", () => {
+          armExitWatchdog({ pid: process.pid, logDir: environment.logDir });
+        });
       });
     }
   }),
