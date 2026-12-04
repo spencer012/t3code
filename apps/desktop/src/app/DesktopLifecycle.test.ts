@@ -1,4 +1,4 @@
-import { assert, describe, it } from "@effect/vitest";
+import { afterEach, assert, describe, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -111,7 +111,17 @@ function layerDesktopWindow(
   });
 }
 
+const exitListenersBeforeTests = new Set(process.listeners("exit"));
+
+// Exit hooks are deliberately unscoped, so tests drop the ones registration added.
+const addedExitListeners = () =>
+  process.listeners("exit").filter((listener) => !exitListenersBeforeTests.has(listener));
+
 describe("DesktopLifecycle", () => {
+  afterEach(() => {
+    for (const listener of addedExitListeners()) process.removeListener("exit", listener);
+  });
+
   it.effect.each(["darwin"] satisfies ReadonlyArray<NodeJS.Platform>)(
     "lets the updater's quit event proceed on %s",
     (platform) => {
@@ -327,5 +337,40 @@ describe("DesktopLifecycle", () => {
         }),
       ).pipe(Effect.provide(layer));
     }),
+  );
+
+  it.effect.each([
+    ["win32", 1],
+    ["linux", 0],
+    ["darwin", 0],
+  ] satisfies ReadonlyArray<readonly [NodeJS.Platform, number]>)(
+    "keeps an exit watchdog hook past the app scope on %s: %d",
+    ([platform, expected]) =>
+      Effect.gen(function* () {
+        const layerEnvironment = Layer.succeed(DesktopEnvironment.DesktopEnvironment, {
+          platform,
+          isDevelopment: false,
+          appImagePath: Option.none(),
+          logDir: "C:\\logs",
+        } as DesktopEnvironment.DesktopEnvironment["Service"]);
+        const layer = DesktopLifecycle.layer.pipe(
+          Layer.provideMerge(layerElectronApp(new Map())),
+          Layer.provideMerge(layerElectronTheme),
+          Layer.provideMerge(layerElectronWindow()),
+          Layer.provideMerge(layerDesktopWindow()),
+          Layer.provideMerge(layerEnvironment),
+          Layer.provideMerge(DesktopShutdown.layer),
+          Layer.provideMerge(DesktopState.layer),
+        );
+
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const lifecycle = yield* DesktopLifecycle.DesktopLifecycle;
+            yield* lifecycle.register;
+          }),
+        ).pipe(Effect.provide(layer));
+
+        assert.strictEqual(addedExitListeners().length, expected);
+      }),
   );
 });
