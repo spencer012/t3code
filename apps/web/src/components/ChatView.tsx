@@ -1513,7 +1513,11 @@ export default function ChatView(props: ChatViewProps) {
     draftId !== null,
   );
   const hasMultipleEnvironments = logicalProjectEnvironments.length > 1;
-  const canAutoBalanceEnvironments = hasMultipleEnvironments && !activeProjectIsScratch;
+  // A project with a default machine starts there instead of on the least busy one.
+  const canAutoBalanceEnvironments =
+    hasMultipleEnvironments &&
+    !activeProjectIsScratch &&
+    !logicalProjectEnvironments.some((environment) => environment.projectDefault);
   const activeEnvironmentOption =
     logicalProjectEnvironments.find(
       (environment) => environment.environmentId === activeThread?.environmentId,

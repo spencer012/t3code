@@ -740,6 +740,9 @@ function OpenCommandPaletteDialog(props: {
       connection.phase === "connected" ? [environmentId] : [],
     ),
   );
+  const projectDefaultEnvironments = useClientSettings(
+    (settings) => settings.projectDefaultEnvironments,
+  );
   const projectPickerEntries = buildSidebarProjectPickerEntries({
     groups: pickableProjectGroups(projectGroups),
     preferredProjectRef: contextualProjectRef,
@@ -752,6 +755,7 @@ function OpenCommandPaletteDialog(props: {
         id,
       );
     },
+    defaultEnvironments: projectDefaultEnvironments,
   });
   const pickerProjects = projectPickerEntries.map(({ group, targetProject }) => ({
     ...targetProject,
@@ -1059,7 +1063,9 @@ function OpenCommandPaletteDialog(props: {
       return;
     }
 
-    await handleNewThread(scopeProjectRef(project.environmentId, project.id));
+    await handleNewThread(scopeProjectRef(project.environmentId, project.id), {
+      projectDefaultEnvironment: true,
+    });
   };
 
   // Pinning from a row keeps rows in place while the palette is open.
@@ -1093,7 +1099,9 @@ function OpenCommandPaletteDialog(props: {
       locationByEnvironmentId: projectEnvironmentLocationById,
       pin: projectPin,
       runProject: async (project) => {
-        await handleNewThread(scopeProjectRef(project.environmentId, project.id));
+        await handleNewThread(scopeProjectRef(project.environmentId, project.id), {
+          projectDefaultEnvironment: true,
+        });
       },
       noProject:
         scratchTargetEnvironmentId === null
@@ -1566,7 +1574,8 @@ function OpenCommandPaletteDialog(props: {
             activeDraftThread,
             activeThread: activeThread ?? undefined,
             defaultProjectRef,
-            handleNewThread: (ref) => handleNewThread(readNewThreadProjectRef(ref)),
+            handleNewThread: (ref, options) =>
+          handleNewThread(readNewThreadProjectRef(ref), options),
           });
         },
       });

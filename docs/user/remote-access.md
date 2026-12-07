@@ -58,6 +58,10 @@ Join both devices to a tailnet with [MagicDNS and HTTPS certificates](https://ta
 
 On web and desktop with 2+ connected machines, enable **Settings → Environments → Load balancing** (per client) to auto-select a host for new threads in shared projects. Set each machine to **Prefer**, **Normal**, **Less often**, or **Manual only**.
 
+### Start a project's new threads on one machine
+
+On web and desktop, when a project exists on more than one machine, open the **Run on** picker in a new thread, pick the machine, and choose **Make default for this project** (per client). New threads in that project then start on that machine, marked with a star, and skip load balancing. You can still pick another machine for a single thread. **Remove project default** undoes it.
+
 ## Desktop-managed SSH
 
 Choose **Settings → Environments → Add environment → SSH** and enter a host or SSH alias. For Duo or 2FA on macOS/Linux enable SSH `ControlMaster` and connect from a terminal first.

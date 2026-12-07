@@ -6,6 +6,7 @@ import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 
 import type { EnvironmentOption } from "../components/BranchToolbar.logic";
 import {
+  deriveLogicalProjectKeyFromSettings,
   selectGroupProjectPerEnvironment,
   selectProjectGroupingSettings,
 } from "@t3tools/client-runtime/state/project-grouping";
@@ -23,13 +24,20 @@ export function useLogicalProjectEnvironments(
   const allProjects = useProjects();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
+  const projectDefaultEnvironments = useClientSettings(
+    (settings) => settings.projectDefaultEnvironments,
+  );
 
   if (!activeProject) return [];
   const environmentById = new Map(
     environments.map((environment) => [environment.environmentId, environment]),
   );
   const envs: EnvironmentOption[] = [];
-  const pushEnvironment = (environmentId: EnvironmentId, projectId: ProjectId | null) => {
+  const pushEnvironment = (
+    environmentId: EnvironmentId,
+    projectId: ProjectId | null,
+    projectDefault = false,
+  ) => {
     const environment = environmentById.get(environmentId) ?? null;
     envs.push({
       environmentId,
@@ -37,6 +45,7 @@ export function useLogicalProjectEnvironments(
       label: environment?.label ?? environmentId,
       isPrimary: environmentId === primaryEnvironmentId,
       pinned: environment?.pinned === true,
+      projectDefault,
       machine: resolveEnvironmentMachineKind(environment?.serverConfig ?? null),
     });
   };
@@ -58,13 +67,18 @@ export function useLogicalProjectEnvironments(
       pushEnvironment(environment.environmentId, scratchProject?.id ?? null);
     }
   } else {
+    const logicalKey = deriveLogicalProjectKeyFromSettings(activeProject, projectGroupingSettings);
     for (const project of selectGroupProjectPerEnvironment(
       activeProject,
       allProjects,
       projectGroupingSettings,
       { sameFolder: unsentChat },
     )) {
-      pushEnvironment(project.environmentId, project.id);
+      pushEnvironment(
+        project.environmentId,
+        project.id,
+        projectDefaultEnvironments[logicalKey] === project.environmentId,
+      );
     }
   }
   envs.sort((a, b) => {
