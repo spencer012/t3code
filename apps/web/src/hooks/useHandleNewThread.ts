@@ -25,6 +25,7 @@ import {
   deriveLogicalProjectKeyFromSettings,
   getProjectOrderKey,
   resolveGroupDefaultProject,
+  resolveProjectDefaultEnvironmentMember,
   selectProjectGroupingSettings,
   type ProjectGroupingSettings,
 } from "@t3tools/client-runtime/state/project-grouping";
@@ -105,7 +106,7 @@ export function createNewThreadHandler(router: AnyRouter) {
   };
 
   return (
-    projectRef: ScopedProjectRef,
+    requestedProjectRef: ScopedProjectRef,
     options?: {
       branch?: string | null;
       worktreePath?: string | null;
@@ -119,10 +120,31 @@ export function createNewThreadHandler(router: AnyRouter) {
        * never the project's ordinary draft, and an ordinary call never opens or changes it.
        */
       group?: ThreadGroup;
+      /** Start on the project's default machine, when it has one, not the given checkout's. */
+      projectDefaultEnvironment?: boolean;
     },
   ): Promise<{ draftId: DraftId; threadId: ThreadId } | null> => {
     const projects = readProjects();
-    const projectGroupingSettings = selectProjectGroupingSettings(getClientSettings());
+    const clientSettings = getClientSettings();
+    const projectGroupingSettings = selectProjectGroupingSettings(clientSettings);
+    const requestedProject = options?.projectDefaultEnvironment
+      ? projects.find(
+          (candidate) =>
+            candidate.id === requestedProjectRef.projectId &&
+            candidate.environmentId === requestedProjectRef.environmentId,
+        )
+      : undefined;
+    const defaultEnvironmentProject =
+      requestedProject &&
+      resolveProjectDefaultEnvironmentMember(
+        requestedProject,
+        projects,
+        projectGroupingSettings,
+        clientSettings.projectDefaultEnvironments,
+      );
+    const projectRef = defaultEnvironmentProject
+      ? scopeProjectRef(defaultEnvironmentProject.environmentId, defaultEnvironmentProject.id)
+      : requestedProjectRef;
     // Read at call time; status pushes replace the config map and would recreate every sidebar handler.
     const environmentServerConfigs = appAtomRegistry.get(environmentServerConfigsAtom);
     const targetServerSettings =
