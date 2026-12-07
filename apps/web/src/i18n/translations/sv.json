@@ -23098,16 +23098,7 @@
   "56b8ca3e316060d8": "Agents write no feedback reports.",
   "12639117364df5f8": "When you ask, agents show you a short report about T3 Code and save it on this machine if you approve.",
   "7a38fe8dbe5d8f45": "report bug problem save feedback agents tools automatic when i ask",
-  "e09af557d06df9fa": [
-    [
-      "operation"
-    ],
-    " ",
-    [
-      "label"
-    ],
-    ". Open the desktop or web app to answer."
-  ],
+  "e09af557d06df9fa": [["operation"], " ", ["label"], ". Open the desktop or web app to answer."],
   "cc3e68cd847aab5c": "Varningar om datorbelastning",
   "1a7d5e2c2e3c4218": "Återställ varningar om datorbelastning till standard",
   "0564d1d02a0ed4a9": "Varna i sidofältet när en dator är överbelastad, har ont om minne eller nästan slut på diskutrymme, och markera trådarna som använder mest.",

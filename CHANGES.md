@@ -297,6 +297,11 @@ Grok, Muse and OpenCode keep their native array handling. When upstream changes
 `packages/client-runtime/src/state/pendingUserInput.ts` or an adapter's answer
 mapping, keep this shape and each adapter's handling of it.
 
+Upstream's web client instead sets typed text and its attachments aside when an
+option is picked (`setQuestionAttachmentsAside`, the displaced-answer tracking
+in `usePendingThreadRequests.ts`). That stays removed here: when upstream
+extends it, drop the new set-aside code and its tests rather than restoring it.
+
 ## 3D model preview
 
 Requested on 2026-11-20.

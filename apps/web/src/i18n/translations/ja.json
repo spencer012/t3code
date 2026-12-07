@@ -22229,16 +22229,7 @@
   "56b8ca3e316060d8": "Agents write no feedback reports.",
   "12639117364df5f8": "When you ask, agents show you a short report about T3 Code and save it on this machine if you approve.",
   "7a38fe8dbe5d8f45": "report bug problem save feedback agents tools automatic when i ask",
-  "e09af557d06df9fa": [
-    [
-      "operation"
-    ],
-    " ",
-    [
-      "label"
-    ],
-    ". Open the desktop or web app to answer."
-  ],
+  "e09af557d06df9fa": [["operation"], " ", ["label"], ". Open the desktop or web app to answer."],
   "cc3e68cd847aab5c": "マシン負荷の警告",
   "1a7d5e2c2e3c4218": "マシン負荷の警告をデフォルトにリセット",
   "0564d1d02a0ed4a9": "マシンが過負荷、メモリ不足、またはディスク容量不足のときにサイドバーで警告し、最も多く使っているスレッドに印を付けます。",
