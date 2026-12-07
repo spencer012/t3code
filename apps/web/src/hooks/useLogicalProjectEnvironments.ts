@@ -24,13 +24,20 @@ export function useLogicalProjectEnvironments(
   const allProjects = useProjects();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
+  const projectDefaultEnvironments = useClientSettings(
+    (settings) => settings.projectDefaultEnvironments,
+  );
 
   if (!activeProject) return [];
   const environmentById = new Map(
     environments.map((environment) => [environment.environmentId, environment]),
   );
   const envs: EnvironmentOption[] = [];
-  const pushEnvironment = (environmentId: EnvironmentId, projectId: ProjectId | null) => {
+  const pushEnvironment = (
+    environmentId: EnvironmentId,
+    projectId: ProjectId | null,
+    projectDefault = false,
+  ) => {
     const environment = environmentById.get(environmentId) ?? null;
     envs.push({
       environmentId,
@@ -38,6 +45,7 @@ export function useLogicalProjectEnvironments(
       label: environment?.label ?? environmentId,
       isPrimary: environmentId === primaryEnvironmentId,
       pinned: environment?.pinned === true,
+      projectDefault,
       machine: resolveEnvironmentMachineKind(environment?.serverConfig ?? null),
     });
   };
@@ -65,7 +73,11 @@ export function useLogicalProjectEnvironments(
       if (seen.has(p.environmentId)) continue;
       if (deriveLogicalProjectKeyFromSettings(p, projectGroupingSettings) !== logicalKey) continue;
       seen.add(p.environmentId);
-      pushEnvironment(p.environmentId, p.id);
+      pushEnvironment(
+        p.environmentId,
+        p.id,
+        projectDefaultEnvironments[logicalKey] === p.environmentId,
+      );
     }
   }
   envs.sort((a, b) => {
