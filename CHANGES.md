@@ -428,3 +428,26 @@ blocks updates with "T3 Code cannot be closed".
   relaunch Electron's relauncher, are children of main. Never run the watchdog from the
   install directory (for example Electron as Node), or the installer would wait on it.
 - Drop this if upstream fixes the hang or adds its own exit guard.
+
+## Default machine per project
+
+Requested on 2026-12-07. A project that exists on several machines can name one of
+them as the machine its new threads start on, so they stop landing on the main
+computer.
+
+- The client setting `projectDefaultEnvironments` maps a logical project key to an
+  environment. It is per device, like load balancing weights. Web and desktop only;
+  the mobile clients keep their own selection rules.
+- "Make default for this project" in a draft's "Run on" picker sets it to the machine
+  the draft is on, and "Remove project default" clears it. The default machine shows
+  a star in that picker.
+- `createNewThreadHandler` moves the new thread to the default machine's checkout
+  when called with `projectDefaultEnvironment: true`. The entry points that start a
+  thread "in this project" pass it (sidebar, shortcuts, command palette, the draft
+  project picker, the index route); callers that mean one exact checkout (pull
+  requests, links, Add to another machine, thread actions) do not. Give a new
+  upstream entry point of the first kind the same option.
+- The command palette passes the setting to `buildSidebarProjectPickerEntries`, so its
+  project rows show the checkout a new thread will start in.
+- A project with a default machine does not auto balance. An archived or missing
+  checkout on the default machine leaves the thread where it was started.

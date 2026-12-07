@@ -106,7 +106,10 @@ export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () 
         appAtomRegistry.get(defaultProjectFallbackReadyAtom(lastUsedProjectKey)),
         selectProjectGroupingSettings(getClientSettings()),
       ),
-      handleNewThread: (ref: ScopedProjectRef) => handleNewThread(readNewThreadProjectRef(ref)),
+      handleNewThread: (
+        ref: ScopedProjectRef,
+        options?: Parameters<typeof handleNewThread>[1],
+      ) => handleNewThread(readNewThreadProjectRef(ref), options),
     };
   };
   // Grouped like the sidebar, so the shortcut and the New thread button agree.
@@ -185,7 +188,9 @@ export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () 
         });
         if (scopedProjectRef) {
           claim(event);
-          void handleNewThread(readNewThreadProjectRef(scopedProjectRef));
+          void handleNewThread(readNewThreadProjectRef(scopedProjectRef), {
+            projectDefaultEnvironment: true,
+          });
           return;
         }
         if (

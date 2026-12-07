@@ -18,6 +18,7 @@ import {
   isRepositoryRootProject,
   isSubfolderOfRepositoryGroup,
   resolveGroupDefaultProject,
+  resolveProjectDefaultEnvironmentMember,
   resolveScratchProjectScopeKey,
   type ProjectGroupingSettings,
 } from "./projectGrouping.ts";
@@ -286,6 +287,23 @@ describe("buildProjectGroups", () => {
       "remote-root",
     );
     expect(resolveGroupDefaultProject(archivedTool, all, settings("separate")).id).toBe("old-tool");
+
+    // A project's default machine takes its new threads, wherever they were started from.
+    const groupKey = buildProjectGroups({ projects: all, settings: settings("repository") })[0]!
+      .key;
+    const startsOn = (defaultEnvironmentId: EnvironmentId, projects = all) =>
+      resolveProjectDefaultEnvironmentMember(root, projects, settings("repository"), {
+        [groupKey]: defaultEnvironmentId,
+      }).id;
+    expect(startsOn(remoteEnvironmentId)).toBe("remote-root");
+    expect(startsOn(environmentId)).toBe("workspace");
+    // A default machine whose checkouts are archived or gone leaves the thread where it was.
+    expect(
+      startsOn(remoteEnvironmentId, [
+        root,
+        { ...remoteRoot, archivedAt: "2026-04-01T00:00:00.000Z" },
+      ]),
+    ).toBe("workspace");
   });
 
   it("moves a new thread off a machine only once none of its providers can run it", () => {

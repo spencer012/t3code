@@ -26,6 +26,7 @@ interface NewThreadHandler {
       worktreePath?: string | null;
       envMode?: DraftThreadEnvMode;
       startFromOrigin?: boolean;
+      projectDefaultEnvironment?: boolean;
     },
   ): Promise<unknown>;
 }
@@ -109,6 +110,6 @@ export async function startNewThreadFromContext(
     return false;
   }
 
-  await context.handleNewThread(projectRef);
+  await context.handleNewThread(projectRef, { projectDefaultEnvironment: true });
   return true;
 }

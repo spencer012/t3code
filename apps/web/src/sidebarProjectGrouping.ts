@@ -297,6 +297,8 @@ export function buildSidebarProjectPickerEntries(input: {
   preferredProjectRef: ScopedProjectRef | null;
   /** Moves an entry off a machine that has no provider when another of its machines has one. */
   hasReadyProvider?: (project: SidebarProjectGroupMember) => boolean | null;
+  /** The `projectDefaultEnvironments` client setting, for a picker that shows each target. */
+  defaultEnvironments?: Readonly<Record<string, EnvironmentId>>;
 }) {
   const preferredProjectRef = input.preferredProjectRef;
   const entries = input.groups.flatMap((group): SidebarProjectPickerEntry[] => {
@@ -318,6 +320,14 @@ export function buildSidebarProjectPickerEntries(input: {
           members.filter((project) => project.environmentId === preferredProjectRef.environmentId),
         ))
       : null;
+    // A machine the user chose for the project wins over the provider fallback below.
+    const defaultEnvironmentId = input.defaultEnvironments?.[group.projectKey];
+    const chosenProject = defaultEnvironmentId
+      ? selectGroupDefaultProject(
+          members.filter((project) => project.environmentId === defaultEnvironmentId),
+        )
+      : null;
+    if (chosenProject) return [{ group, targetProject: chosenProject, isPreferred }];
     const defaultProject =
       preferredProject ??
       members.find(
