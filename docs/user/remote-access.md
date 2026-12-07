@@ -69,6 +69,10 @@ Join both devices to a tailnet with [MagicDNS and HTTPS certificates](https://ta
 
 On web and desktop with 2+ connected machines, enable **Settings → Environments → Load balancing** (per client) to auto-select a host for new threads in shared projects. Set each machine to **Prefer**, **Normal**, **Less often**, or **Manual only**.
 
+### Start a project's new threads on one machine
+
+On web and desktop, when a project exists on more than one machine, open the **Run on** picker in a new thread, pick the machine, and choose **Make default for this project** (per client). New threads in that project then start on that machine, marked with a star, and skip load balancing. You can still pick another machine for a single thread. **Remove project default** undoes it.
+
 ### Machines that are often offline
 
 T3 Code learns which machines stay online. A machine that is online less than 22 hours on most days, such as a laptop, counts as often offline after two days of use. While another machine is connected or connecting, mobile loads without waiting for it and does not report it as failing to connect. Load balancing picks it only when no other machine can take the thread, also while it is online. There is no setting.

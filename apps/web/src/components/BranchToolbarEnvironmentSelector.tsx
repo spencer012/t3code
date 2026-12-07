@@ -4,7 +4,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { shortcutLabelForCommand } from "../keybindings";
 import { primaryServerKeybindingsAtom } from "../state/server";
 import type { EnvironmentId } from "@t3tools/contracts";
-import { PlusIcon, ScaleIcon } from "lucide-react";
+import { PlusIcon, ScaleIcon, StarIcon, StarOffIcon } from "lucide-react";
 import { Fragment, memo, useState } from "react";
 import { T, useGT } from "gt-react";
 
@@ -37,11 +37,13 @@ interface BranchToolbarEnvironmentSelectorProps {
   availableEnvironments: readonly EnvironmentOption[];
   onEnvironmentChange?: (environmentId: EnvironmentId) => void;
   onAddToMachine?: (() => void) | undefined;
+  onToggleProjectDefault?: (() => void) | undefined;
 }
 
 // Action values cannot collide with server-minted environment IDs.
 const AUTO_VALUE = "action:auto";
 const ADD_MACHINE_VALUE = "action:add-machine";
+const PROJECT_DEFAULT_VALUE = "action:project-default";
 const environmentValue = (id: EnvironmentId) => `env:${id}`;
 
 export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvironmentSelector({
@@ -52,6 +54,7 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
   availableEnvironments,
   onEnvironmentChange,
   onAddToMachine,
+  onToggleProjectDefault,
 }: BranchToolbarEnvironmentSelectorProps) {
   const gt = useGT();
   const [open, setOpen] = useState(false);
@@ -67,6 +70,9 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
   );
   const activeEnvironment =
     availableEnvironments.find((env) => env.environmentId === environmentId) ?? null;
+  const projectDefaultLabel = activeEnvironment?.projectDefault
+    ? gt`Remove project default`
+    : gt`Make default for this project`;
 
   const environmentItems = [
     ...(onAutoEnvironment
@@ -76,6 +82,9 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
       value: environmentValue(env.environmentId),
       label: env.label,
     })),
+    ...(onToggleProjectDefault
+      ? [{ value: PROJECT_DEFAULT_VALUE, label: projectDefaultLabel }]
+      : []),
     ...(onAddToMachine ? [{ value: ADD_MACHINE_VALUE, label: gt`Add to another machine` }] : []),
   ];
 
@@ -108,6 +117,8 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
       onValueChange={(value) => {
         if (value === ADD_MACHINE_VALUE) {
           onAddToMachine?.();
+        } else if (value === PROJECT_DEFAULT_VALUE) {
+          onToggleProjectDefault?.();
         } else if (value === AUTO_VALUE) {
           onAutoEnvironment?.();
         } else if (value?.startsWith("env:")) {
@@ -194,6 +205,12 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
                   <span className="flex w-full min-w-0 items-center gap-1.5">
                     <EnvironmentMachineIcon kind={env.machine} className="size-3 shrink-0" />
                     <span className="min-w-0 flex-1 truncate">{env.label}</span>
+                    {env.projectDefault ? (
+                      <StarIcon
+                        aria-label={gt`Default for this project`}
+                        className="size-3 shrink-0 fill-current opacity-60"
+                      />
+                    ) : null}
                     <ProjectPinButton
                       name={env.label}
                       pinned={env.pinned === true}
@@ -205,6 +222,18 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
               </Fragment>
             );
           })}
+          {onToggleProjectDefault ? (
+            <SelectItem value={PROJECT_DEFAULT_VALUE}>
+              <span className={ADD_TO_MACHINE_LABEL_CLASS}>
+                {activeEnvironment?.projectDefault ? (
+                  <StarOffIcon aria-hidden="true" className="size-3" />
+                ) : (
+                  <StarIcon aria-hidden="true" className="size-3" />
+                )}
+                {projectDefaultLabel}
+              </span>
+            </SelectItem>
+          ) : null}
           {onAddToMachine ? (
             <SelectItem value={ADD_MACHINE_VALUE}>
               <span className={ADD_TO_MACHINE_LABEL_CLASS}>

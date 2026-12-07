@@ -34,6 +34,8 @@ export interface EnvironmentOption {
   label: string;
   isPrimary: boolean;
   pinned?: boolean;
+  /** New threads in this project start on this machine. */
+  projectDefault?: boolean;
   machine: EnvironmentMachineKind;
 }
 

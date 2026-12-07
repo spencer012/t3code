@@ -733,9 +733,13 @@ function OpenCommandPaletteDialog(props: {
     defaultProjectRef,
     handleNewThread,
   });
+  const projectDefaultEnvironments = useClientSettings(
+    (settings) => settings.projectDefaultEnvironments,
+  );
   const projectPickerEntries = buildSidebarProjectPickerEntries({
     groups: pickableProjectGroups(projectGroups),
     preferredProjectRef: contextualProjectRef,
+    defaultEnvironments: projectDefaultEnvironments,
   });
   const pickerProjects = projectPickerEntries.map(({ group, targetProject }) => ({
     ...targetProject,
@@ -1041,7 +1045,9 @@ function OpenCommandPaletteDialog(props: {
       return;
     }
 
-    await handleNewThread(scopeProjectRef(project.environmentId, project.id));
+    await handleNewThread(scopeProjectRef(project.environmentId, project.id), {
+      projectDefaultEnvironment: true,
+    });
   };
 
   // Pinning from a row keeps rows in place while the palette is open.
@@ -1090,6 +1096,7 @@ function OpenCommandPaletteDialog(props: {
             contextualProjectIsEligible
               ? contextualProjectRef
               : scopeProjectRef(project.environmentId, project.id),
+            { projectDefaultEnvironment: true },
           );
         },
       });

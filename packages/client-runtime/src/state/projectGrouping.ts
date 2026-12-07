@@ -236,6 +236,31 @@ export function resolveGroupDefaultProject<TProject extends EnvironmentProject>(
   );
 }
 
+/**
+ * Where a new thread in `project`'s group starts when the group has a default environment:
+ * that environment's open checkout, the repository root first. Otherwise `project`.
+ */
+export function resolveProjectDefaultEnvironmentMember<TProject extends EnvironmentProject>(
+  project: TProject,
+  projects: ReadonlyArray<TProject>,
+  settings: ProjectGroupingSettings,
+  defaultEnvironments: Readonly<Record<string, EnvironmentId>>,
+): TProject {
+  const groupKey = deriveLogicalProjectKeyFromSettings(project, settings);
+  const environmentId = defaultEnvironments[groupKey];
+  if (environmentId === undefined || environmentId === project.environmentId) return project;
+  return (
+    selectGroupDefaultProject(
+      projects.filter(
+        (candidate) =>
+          candidate.environmentId === environmentId &&
+          isPickableProjectMember(candidate) &&
+          deriveLogicalProjectKeyFromSettings(candidate, settings) === groupKey,
+      ),
+    ) ?? project
+  );
+}
+
 export function resolveScratchProjectScopeKey(
   key: string | null,
   projects: ReadonlyArray<

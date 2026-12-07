@@ -9,12 +9,21 @@ import * as Schema from "effect/Schema";
 import { formatFilePathForClipboard } from "@t3tools/client-runtime/media-actions";
 import { readLocalApi } from "../localApi";
 import { stackedThreadToast, toastManager } from "./ui/toast";
+import { setProjectDefaultEnvironment } from "../projectDefaultEnvironment";
 import { ComposerContextLabel } from "./ComposerContextLabel";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { m as resolveMessage } from "../i18n/messages";
-import { FolderGit2Icon, FolderGitIcon, FolderIcon, PlusIcon, ScaleIcon } from "lucide-react";
+import {
+  FolderGit2Icon,
+  FolderGitIcon,
+  FolderIcon,
+  PlusIcon,
+  ScaleIcon,
+  StarIcon,
+  StarOffIcon,
+} from "lucide-react";
 import {
   Fragment,
   type Ref,
@@ -190,6 +199,7 @@ interface RunContextSelectorProps {
   onUsePreviousWorktree: () => void;
   addTargets: readonly AddProjectTarget[];
   onAddToMachine: (environmentId: EnvironmentId) => void;
+  onToggleProjectDefault: (() => void) | undefined;
 }
 
 const RunContextSelector = memo(function RunContextSelector({
@@ -214,6 +224,7 @@ const RunContextSelector = memo(function RunContextSelector({
   onUsePreviousWorktree,
   addTargets,
   onAddToMachine,
+  onToggleProjectDefault,
 }: RunContextSelectorProps) {
   const gt = useGT();
   const m = useMessages();
@@ -433,6 +444,12 @@ const RunContextSelector = memo(function RunContextSelector({
                         <span className="flex w-full min-w-0 items-center gap-1.5">
                           <EnvironmentMachineIcon kind={env.machine} className="size-3 shrink-0" />
                           <span className="min-w-0 flex-1 truncate">{env.label}</span>
+                          {env.projectDefault ? (
+                            <StarIcon
+                              aria-label={gt`Default for this project`}
+                              className="size-3 shrink-0 fill-current opacity-60"
+                            />
+                          ) : null}
                           <ProjectPinButton
                             name={env.label}
                             pinned={env.pinned === true}
@@ -445,6 +462,22 @@ const RunContextSelector = memo(function RunContextSelector({
                   );
                 })}
               </MenuRadioGroup>
+              {onToggleProjectDefault ? (
+                <MenuItem closeOnClick={false} onClick={onToggleProjectDefault}>
+                  <span className={ADD_TO_MACHINE_LABEL_CLASS}>
+                    {activeEnvironment?.projectDefault ? (
+                      <StarOffIcon className="size-3" />
+                    ) : (
+                      <StarIcon className="size-3" />
+                    )}
+                    <span className="min-w-0 truncate">
+                      {activeEnvironment?.projectDefault
+                        ? gt`Remove project default`
+                        : gt`Make default for this project`}
+                    </span>
+                  </span>
+                </MenuItem>
+              ) : null}
               {addTargets.length > 0 ? (
                 <MenuSub>
                   <MenuSubTrigger>
@@ -782,6 +815,25 @@ export const BranchToolbar = memo(function BranchToolbar({
 
   if (!activeProject) return null;
 
+  // Only an unsent draft offers it, where the picked machine is the one being made the default.
+  const onToggleProjectDefault =
+    showEnvironmentPicker && !envLocked && (availableEnvironments?.length ?? 0) > 1
+      ? () => {
+          setProjectDefaultEnvironment(
+            activeProject,
+            activeEnvironmentOption?.projectDefault ? null : environmentId,
+          ).catch((error) => {
+            console.error("Failed to save the project's default machine", error);
+            toastManager.add(
+              stackedThreadToast({
+                type: "error",
+                title: m(msg("Could not save the default machine")),
+              }),
+            );
+          });
+        }
+      : undefined;
+
   const startsNewWorktree =
     showGitControls && effectiveEnvMode === "worktree" && activeWorktreePath === null;
   const offersRepositoryChoice =
@@ -816,6 +868,7 @@ export const BranchToolbar = memo(function BranchToolbar({
             onUsePreviousWorktree={onUsePreviousWorktree}
             addTargets={addTargets}
             onAddToMachine={onAddToMachine}
+            onToggleProjectDefault={onToggleProjectDefault}
           />
         ) : null}
         {panelSection !== "workspace" ? (
@@ -868,6 +921,7 @@ export const BranchToolbar = memo(function BranchToolbar({
             onUsePreviousWorktree={onUsePreviousWorktree}
             addTargets={addTargets}
             onAddToMachine={onAddToMachine}
+            onToggleProjectDefault={onToggleProjectDefault}
           />
         </div>
       ) : null}
@@ -889,6 +943,7 @@ export const BranchToolbar = memo(function BranchToolbar({
                 availableEnvironments={availableEnvironments}
                 {...(showEnvironmentPicker ? { onEnvironmentChange } : {})}
                 {...(addTargets.length > 0 ? { onAddToMachine: () => onAddToMachine(null) } : {})}
+                onToggleProjectDefault={onToggleProjectDefault}
               />
               {showGitControls ? (
                 <Separator

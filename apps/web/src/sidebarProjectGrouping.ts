@@ -241,6 +241,8 @@ export function buildSidebarProjectSnapshots(
 export function buildSidebarProjectPickerEntries(input: {
   groups: ReadonlyArray<SidebarProjectSnapshot>;
   preferredProjectRef: ScopedProjectRef | null;
+  /** The `projectDefaultEnvironments` client setting, for a picker that shows each target. */
+  defaultEnvironments?: Readonly<Record<string, EnvironmentId>>;
 }) {
   const preferredProjectRef = input.preferredProjectRef;
   const entries = input.groups.flatMap((group): SidebarProjectPickerEntry[] => {
@@ -262,7 +264,13 @@ export function buildSidebarProjectPickerEntries(input: {
           members.filter((project) => project.environmentId === preferredProjectRef.environmentId),
         ))
       : null;
+    const defaultEnvironmentId = input.defaultEnvironments?.[group.projectKey];
     const targetProject =
+      (defaultEnvironmentId
+        ? selectGroupDefaultProject(
+            members.filter((project) => project.environmentId === defaultEnvironmentId),
+          )
+        : undefined) ??
       preferredProject ??
       members.find(
         (project) => project.environmentId === group.environmentId && project.id === group.id,
