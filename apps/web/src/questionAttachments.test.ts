@@ -206,6 +206,7 @@ it("persists question voice drafts while pending and stops writing once resolved
   draft.commitStoredText("dictated answer");
   expect(usePendingUserInputAnswers.getState()[requestKey]?.q2).toEqual({
     customAnswer: "dictated answer",
+    selectedOptionValues: ["a"],
   });
 
   draft.open();
