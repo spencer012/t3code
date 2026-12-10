@@ -120,6 +120,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("t3 uninstall com
               }),
               withStopped: (operation) => operation,
               restart: Effect.die("unexpected restart"),
+              realign: Effect.succeed(false),
               install: () => Effect.die("unexpected install"),
               uninstall: Effect.die("unexpected service removal"),
             }),
