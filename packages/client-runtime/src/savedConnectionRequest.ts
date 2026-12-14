@@ -65,14 +65,13 @@ export const executeSavedConnectionRequest = Effect.fnUntraced(function* (
         ...(card.targetLabel === undefined ? {} : { label: card.targetLabel }),
       })
       .pipe(
-        Effect.flatMap((environmentId) =>
-          SubscriptionRef.get(registry.entries).pipe(
-            Effect.map((entries): Outcome => ({
-              type: "success",
-              environmentId,
-              label: entries.get(environmentId)?.target.label ?? card.label,
-            })),
-          ),
+        Effect.zipWith(
+          SubscriptionRef.get(registry.entries),
+          (environmentId, entries): Outcome => ({
+            type: "success",
+            environmentId,
+            label: entries.get(environmentId)?.target.label ?? card.label,
+          }),
         ),
         Effect.catch((error) =>
           Effect.succeed<Outcome>({

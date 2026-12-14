@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- custom saved-connection suite predates the Story harness; it stubs the onboarding and registry boundaries only.
 import { assert, describe, it } from "@effect/vitest";
 import { EnvironmentId, TurnItemId, type SavedConnectionRequestResult } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
