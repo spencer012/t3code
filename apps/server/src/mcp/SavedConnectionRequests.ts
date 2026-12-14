@@ -16,13 +16,12 @@ import {
   type SavedConnectionRespondResult,
   type ThreadId,
 } from "@t3tools/contracts";
-// @effect-diagnostics-next-line nodeBuiltinImport:off -- Fixed-size ids avoid persisting caller-provided idempotency keys.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Fixed-size ids avoid persisting caller-provided idempotency keys.
 import * as NodeCrypto from "node:crypto";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
@@ -78,6 +77,17 @@ export class SavedConnectionRequests extends Context.Service<
     ) => Effect.Effect<SavedConnectionRespondResult, SavedConnectionRequestError>;
   }
 >()("t3/mcp/SavedConnectionRequests") {}
+
+// The wire error carries no cause, so log the original before replacing it.
+const rejectAs =
+  (reason: SavedConnectionRequestError["reason"]) =>
+  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    effect.pipe(
+      Effect.tapError((cause) =>
+        Effect.logWarning("Saved connection request failed", { reason, cause }),
+      ),
+      Effect.mapError(() => new SavedConnectionRequestError({ reason })),
+    );
 
 const make = Effect.gen(function* () {
   const threads = yield* ThreadManagement.ThreadManagementService;
@@ -159,7 +169,7 @@ const make = Effect.gen(function* () {
             }
           : {}),
       })
-      .pipe(Effect.mapError(() => new SavedConnectionRequestError({ reason: "record_failed" })));
+      .pipe(rejectAs("record_failed"));
   };
 
   const finish = Effect.fn("SavedConnectionRequests.finish")(function* (
@@ -226,16 +236,12 @@ const make = Effect.gen(function* () {
         }),
       );
     }).pipe(
-      Effect.onExit((exit) =>
-        Exit.isSuccess(exit)
-          ? Effect.void
-          : locks
-              .withLock(id, leave(false))
-              .pipe(
-                Effect.catch(() =>
-                  Effect.logWarning("Could not notify a saved connection outcome."),
-                ),
-              ),
+      Effect.onError(() =>
+        locks
+          .withLock(id, leave(false))
+          .pipe(
+            Effect.catch(() => Effect.logWarning("Could not notify a saved connection outcome.")),
+          ),
       ),
     );
   };
@@ -426,9 +432,7 @@ const make = Effect.gen(function* () {
     locks.withLock(
       input.turnItemId,
       Effect.gen(function* () {
-        const card = yield* readCard(input.threadId, input.turnItemId).pipe(
-          Effect.mapError(() => new SavedConnectionRequestError({ reason: "not_found" })),
-        );
+        const card = yield* readCard(input.threadId, input.turnItemId).pipe(rejectAs("not_found"));
         if (card === undefined || card.runId === null || card.nodeId === null)
           return yield* new SavedConnectionRequestError({ reason: "not_found" });
         if (!open(card)) {
@@ -457,9 +461,7 @@ const make = Effect.gen(function* () {
             };
           const updated: Card = { ...card, connectionStatus: "claimed" };
           yield* record(updated);
-          const recorded = yield* readCard(input.threadId, card.id).pipe(
-            Effect.mapError(() => new SavedConnectionRequestError({ reason: "record_failed" })),
-          );
+          const recorded = yield* readCard(input.threadId, card.id).pipe(rejectAs("record_failed"));
           if (recorded === undefined || !open(recorded)) {
             memory.delete(card.id);
             return {

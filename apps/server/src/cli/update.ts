@@ -125,7 +125,8 @@ const resolveNewestCustomVersion = Effect.fn("cli.update.resolve_newest_custom")
       Effect.flatMap(HttpClientResponse.filterStatusOk),
       Effect.flatMap((response) => response.text),
       Effect.mapError(
-        () => new CliUpdateError({ reason: "Could not read latest-custom from the mirror." }),
+        (cause) =>
+          new CliUpdateError({ reason: "Could not read latest-custom from the mirror.", cause }),
       ),
       Effect.timeoutOrElse({
         duration: RELEASE_INDEX_TIMEOUT,

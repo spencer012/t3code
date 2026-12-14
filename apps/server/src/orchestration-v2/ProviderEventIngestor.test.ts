@@ -248,3 +248,57 @@ describe("ProviderEventIngestor progress writes", () => {
       }).pipe(Effect.provide(layer)),
   );
 });
+
+describe("ProviderEventIngestor pairing privacy", () => {
+  it.effect(
+    "keeps a saved-connection pairing URL out of the tool input but not out of messages",
+    () =>
+      Effect.gen(function* () {
+        yield* createThread;
+        const ingestor = yield* ProviderEventIngestor.ProviderEventIngestorV2;
+        const now = yield* DateTime.now;
+        const pairingUrl = "https://host.example/pair#token=pairing-ingestion-secret";
+        const base = {
+          threadId,
+          runId: null,
+          nodeId: null,
+          providerThreadId: null,
+          providerTurnId: null,
+          nativeItemRef: null,
+          parentItemId: null,
+          status: "completed" as const,
+          title: "Pairing",
+          startedAt: now,
+          completedAt: now,
+          updatedAt: now,
+        };
+        const normalize = (turnItem: OrchestrationV2TurnItem) =>
+          ingestor.normalize({
+            providerSessionId: ProviderSessionId.make("provider-session:ingest-plan"),
+            providerInstanceId: instanceId,
+            threadId,
+            event: { type: "turn_item.updated", driver: ProviderDriverKind.make("acp"), turnItem },
+          });
+        const tool = yield* normalize({
+          ...base,
+          id: TurnItemId.make("privacy:tool"),
+          ordinal: 1,
+          type: "dynamic_tool",
+          toolName: "mcp__t3_code__t3_saved_connection_add",
+          input: { pairingUrl },
+          output: "pending",
+        });
+        assert.notInclude(JSON.stringify(tool), "pairing-ingestion-secret");
+        const message = yield* normalize({
+          ...base,
+          id: TurnItemId.make("privacy:message"),
+          ordinal: 2,
+          type: "assistant_message",
+          messageId: MessageId.make("privacy:message"),
+          text: pairingUrl,
+          streaming: false,
+        });
+        assert.include(JSON.stringify(message), "pairing-ingestion-secret");
+      }).pipe(Effect.provide(layer)),
+  );
+});
