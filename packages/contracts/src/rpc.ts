@@ -194,6 +194,7 @@ import {
   VcsStatusSubscriptionInput,
   VcsRefreshStatusResponse,
   VcsStatusStreamEvent,
+  TextGenerationError,
 } from "./git.ts";
 import {
   ReviewBranchCommitsInput,
@@ -2471,6 +2472,15 @@ const WsOrchestrationV2ForceStopThreadRpc = Rpc.make(ORCHESTRATION_V2_WS_METHODS
   error: Schema.Union([OrchestrationV2ForceStopThreadError, EnvironmentAuthorizationError]),
 });
 
+const WsOrchestrationV2SuggestThreadGroupNameRpc = Rpc.make(
+  ORCHESTRATION_V2_WS_METHODS.suggestThreadGroupName,
+  {
+    payload: OrchestrationV2RpcSchemas.suggestThreadGroupName.input,
+    success: OrchestrationV2RpcSchemas.suggestThreadGroupName.output,
+    error: Schema.Union([TextGenerationError, EnvironmentAuthorizationError]),
+  },
+);
+
 const WsOrchestrationV2GetWorkflowScriptRpc = Rpc.make(
   ORCHESTRATION_V2_WS_METHODS.getWorkflowScript,
   {
@@ -3044,6 +3054,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsOrchestrationV2GetNativeChildWorkRpc,
   WsOrchestrationV2StopWorkflowRpc,
   WsOrchestrationV2ForceStopThreadRpc,
+  WsOrchestrationV2SuggestThreadGroupNameRpc,
   WsOrchestrationV2GetTurnItemRpc,
   WsOrchestrationV2GetTurnDiffRpc,
   WsOrchestrationV2GetFullThreadDiffRpc,
