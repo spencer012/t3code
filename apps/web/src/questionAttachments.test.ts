@@ -2,26 +2,19 @@ import {
   makeThreadRequestsResolvedAnnouncer,
   userInputDraftKey,
 } from "@t3tools/client-runtime/state/thread-requests";
-import { scopedThreadKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import {
   ApprovalRequestId,
   EnvironmentId,
-  ProjectId,
   RuntimeRequestId,
   ThreadId,
 } from "@t3tools/contracts/baseSchemas";
 import { PROVIDER_SEND_TURN_MAX_ATTACHMENTS } from "@t3tools/contracts/chatAttachment";
 import { threadContextRecord } from "@t3tools/shared/composerContextReferences";
 import { beforeEach, expect, it, onTestFinished, vi } from "vite-plus/test";
-import {
-  addPreparingComposerImages,
-  cancelPreparingComposerImages,
-  countPreparingComposerImages,
-} from "./components/chat/preparingComposerImages";
 import { restoreComposerDraft } from "./components/chat/chatViewSend";
 import { toastManager } from "./components/ui/toast";
 import { shouldRenderThreadScopedToast } from "./components/ui/toast.logic";
-import { DraftId, queuedRunEditDraftId, useComposerDraftStore } from "./composerDraftStore";
+import { useComposerDraftStore } from "./composerDraftStore";
 import { formatInlineContextReference } from "@t3tools/client-runtime/composer-editor/inline-context-references";
 import { fileContextReference, threadContextReference } from "./lib/composerContextRecords";
 import {
