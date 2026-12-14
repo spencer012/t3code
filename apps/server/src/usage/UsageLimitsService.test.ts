@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- custom usage-limits suite predates the Story harness; it stubs provider snapshot sources only.
 import { expect, it } from "@effect/vitest";
 import {
   ProviderDriverKind,

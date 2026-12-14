@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Runs synchronously in the process "exit" event, where nothing async completes.
+// oxlint-disable effecttsgo/node-builtin-import -- Runs synchronously in the process "exit" event, where nothing async completes.
 import * as NodeChildProcess from "node:child_process";
 import * as NodePath from "node:path";
 

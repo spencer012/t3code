@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Exercises the synchronous spawn used in the process "exit" event.
+// oxlint-disable effecttsgo/node-builtin-import -- Exercises the synchronous spawn used in the process "exit" event.
 import type * as NodeChildProcess from "node:child_process";
 import { assert, describe, it } from "@effect/vitest";
 
