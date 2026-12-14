@@ -71,6 +71,8 @@ export interface ThreadTitleGenerationInput {
   forkSource?: ThreadTitleForkSource | undefined;
   /** Titles of the existing threads the message names by chip, link, or id. */
   referencedThreadTitles?: ReadonlyArray<string> | undefined;
+  /** Names a thread group from its threads' titles instead of titling one thread. */
+  groupThreadTitles?: ReadonlyArray<string> | undefined;
   attachments?: ReadonlyArray<ChatAttachment> | undefined;
   instructions?: string | undefined;
   modelSelection: ModelSelection;
