@@ -2,23 +2,32 @@ import { useAtomValue } from "@effect/atom-react";
 import { randomUUID } from "../lib/utils";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import {
+  isAtomCommandInterrupted,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
 import {
   searchableThreadGroups,
   threadGroupName,
   threadGroupSearch,
 } from "@t3tools/client-runtime/state/thread-groups";
 import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
-import type { ThreadGroup } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadGroup } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 import { T, useGT, useMessages } from "gt-react";
-import { ListTreeIcon } from "lucide-react";
-import { lazy, Suspense, useState } from "react";
+import { LightbulbIcon, ListTreeIcon } from "lucide-react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { create } from "zustand";
 
 import { appAtomRegistry } from "../rpc/atomRegistry";
-import { readEnvironmentThreadGroupsEnabled, readThreadShells } from "../state/entities";
+import {
+  readEnvironmentThreadGroupsEnabled,
+  readThreadShells,
+  useServerConfigs,
+} from "../state/entities";
+import { orchestrationEnvironment } from "../state/orchestration";
 import { environmentThreadShells, threadEnvironment } from "../state/threads";
+import { useAtomCommand } from "../state/use-atom-command";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { textDirection } from "../textDirection";
 import { Button } from "./ui/button";
@@ -32,7 +41,8 @@ import {
   DialogPanel,
   DialogFooter,
 } from "./ui/dialog";
-import { Input } from "./ui/input";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "./ui/input-group";
+import { Spinner } from "./ui/spinner";
 import { toastManager } from "./ui/toast";
 import { ThreadGroupIcon } from "./ProjectFavicon";
 
@@ -132,6 +142,85 @@ const visibleGroupMemberCountAtom = Atom.family((groupId: string) =>
     (get) => get(visibleThreadsAtom).filter((thread) => thread.group?.id === groupId).length,
   ),
 );
+/** The machine most of `threads` run on; its title model names the group. */
+function suggestionEnvironment(threads: readonly [Thread, ...Thread[]]): EnvironmentId {
+  const counts = new Map<EnvironmentId, number>();
+  let best = threads[0].environmentId;
+  for (const { environmentId } of threads) {
+    const count = (counts.get(environmentId) ?? 0) + 1;
+    counts.set(environmentId, count);
+    if (count > counts.get(best)!) best = environmentId;
+  }
+  return best;
+}
+
+function SuggestGroupNameButton({
+  threads,
+  disabled,
+  onSuggested,
+}: {
+  threads: readonly [Thread, ...Thread[]];
+  disabled: boolean;
+  onSuggested: (name: string) => void;
+}) {
+  const gt = useGT();
+  const m = useMessages();
+  const environmentId = suggestionEnvironment(threads);
+  const suggest = useAtomCommand(orchestrationEnvironment.suggestThreadGroupName);
+  const permitted = useAtomValue(
+    orchestrationEnvironment.suggestThreadGroupName.permissionAtom(environmentId),
+  );
+  const supported =
+    useServerConfigs().get(environmentId)?.environment.capabilities.threadGroupNameSuggestions ===
+    true;
+  const [suggesting, setSuggesting] = useState(false);
+  const titles = threads.map((thread) => thread.title.trim()).filter((title) => title !== "");
+  if (!permitted || !supported || titles.length === 0) return null;
+  // The project's title settings apply only when every thread is in it, on that machine.
+  const projectId = threads[0].projectId;
+  const sharedProject = threads.every(
+    (thread) => thread.environmentId === environmentId && thread.projectId === projectId,
+  );
+
+  const run = async () => {
+    setSuggesting(true);
+    const result = await suggest({
+      environmentId,
+      input: {
+        titles: titles.slice(0, 100).map((title) => title.slice(0, 500)),
+        ...(sharedProject ? { projectId } : {}),
+      },
+    }).finally(() => setSuggesting(false));
+    if (result._tag === "Success") {
+      const name = result.value.name.trim();
+      if (name) onSuggested(name);
+      return;
+    }
+    if (isAtomCommandInterrupted(result)) return;
+    toastManager.add({
+      type: "error",
+      title: gt`Could not suggest a group name`,
+      description:
+        thrownErrorMessage(squashAtomCommandFailure(result), m) ??
+        gt`Check the connection and try again.`,
+    });
+  };
+
+  return (
+    <InputGroupAddon align="inline-end">
+      <Button
+        type="button"
+        variant="ghost"
+        size="xs"
+        disabled={disabled || suggesting}
+        onClick={() => void run()}
+      >
+        {suggesting ? <Spinner /> : <LightbulbIcon aria-hidden />}
+        <T>Suggest name</T>
+      </Button>
+    </InputGroupAddon>
+  );
+}
 
 function ThreadGroupDialog({ request, close }: { request: Request; close: () => void }) {
   const gt = useGT();
@@ -163,6 +252,8 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
     request.kind === "add" ? request.threads : [],
   );
   const setGroups = useSetThreadGroups();
+  const nameInput = useRef<HTMLInputElement>(null);
+  const [firstThread, ...otherThreads] = request.threads;
   const removing = request.kind === "dissolve";
   const groupName = threadGroupName(name);
   // Match only offered groups so typing a name cannot silently reopen a settled group.
@@ -245,14 +336,28 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
                 />
               </Suspense>
             ) : removing ? null : (
-              <Input
-                aria-label={gt`Group name`}
-                autoFocus
-                placeholder={gt`Group name`}
-                value={name}
-                maxLength={80}
-                onChange={(event) => setName(event.target.value)}
-              />
+              <InputGroup>
+                <InputGroupInput
+                  ref={nameInput}
+                  aria-label={gt`Group name`}
+                  dir="auto"
+                  autoFocus
+                  placeholder={gt`Group name`}
+                  value={name}
+                  maxLength={80}
+                  onChange={(event) => setName(event.target.value)}
+                />
+                {request.kind === "add" && firstThread ? (
+                  <SuggestGroupNameButton
+                    threads={[firstThread, ...otherThreads]}
+                    disabled={busy}
+                    onSuggested={(suggested) => {
+                      setName(suggested.slice(0, 80));
+                      nameInput.current?.focus();
+                    }}
+                  />
+                ) : null}
+              </InputGroup>
             )}
             {request.kind === "add" && groups.length > 0 ? (
               <div className="mt-3 flex flex-col">

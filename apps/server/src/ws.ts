@@ -159,6 +159,7 @@ import * as HomeWidgets from "./homeWidgets.ts";
 import * as Keybindings from "./keybindings.ts";
 import * as ExternalLauncher from "./process/externalLauncher.ts";
 import * as ThreadManagementService from "./orchestration-v2/ThreadManagementService.ts";
+import * as ThreadTitleRegenerationService from "./orchestration-v2/ThreadTitleRegenerationService.ts";
 import * as ThreadViewers from "./orchestration-v2/ThreadViewers.ts";
 import * as CommandOutputHub from "./orchestration-v2/CommandOutputHub.ts";
 import * as McpAppRequests from "./mcpApps/McpAppRequests.ts";
@@ -3361,6 +3362,7 @@ const layerWsRpc = (
         const feedbackStore = yield* FeedbackStore.FeedbackStore;
         const guestShares = yield* GuestShareService.GuestShareService;
         const savedConnectionRequests = yield* SavedConnectionRequests.SavedConnectionRequests;
+        const threadTitles = yield* ThreadTitleRegenerationService.ThreadTitleRegenerationService;
         const pullRequests = yield* PullRequestService.PullRequestService;
         const issues = yield* IssueService.IssueService;
         const threadIssues = yield* ThreadIssueService.ThreadIssueService;
@@ -3690,6 +3692,8 @@ const layerWsRpc = (
                   }),
               ),
             ),
+          [ORCHESTRATION_V2_WS_METHODS.suggestThreadGroupName]: (input) =>
+            threadTitles.suggestGroupName(input),
           [ORCHESTRATION_V2_WS_METHODS.getThreadTitles]: (input) =>
             threadManagement.getThreadTitles(input.threadIds).pipe(
               Effect.mapError(

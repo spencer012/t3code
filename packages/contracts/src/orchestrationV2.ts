@@ -4553,6 +4553,7 @@ export const ORCHESTRATION_V2_WS_METHODS = {
   getNativeChildWork: "orchestration.getNativeChildWork",
   stopWorkflow: "orchestration.stopWorkflow",
   forceStopThread: "orchestration.forceStopThread",
+  suggestThreadGroupName: "orchestration.suggestThreadGroupName",
   getTurnItem: "orchestration.getTurnItem",
   launchThread: "orchestration.launchThread",
   subscribeShell: "orchestration.subscribeShell",
@@ -5131,6 +5132,24 @@ export const OrchestrationV2ForceStopThreadInput = Schema.Struct({
 });
 export type OrchestrationV2ForceStopThreadInput = typeof OrchestrationV2ForceStopThreadInput.Type;
 
+/** Titles rather than thread ids: a group's threads can live on several machines. */
+export const OrchestrationV2SuggestThreadGroupNameInput = Schema.Struct({
+  titles: Schema.Array(TrimmedNonEmptyString.check(Schema.isMaxLength(500))).check(
+    Schema.isMinLength(1),
+    Schema.isMaxLength(100),
+  ),
+  /** Set when every thread is in this project here; its title settings and model then apply. */
+  projectId: Schema.optionalKey(ProjectId),
+});
+export type OrchestrationV2SuggestThreadGroupNameInput =
+  typeof OrchestrationV2SuggestThreadGroupNameInput.Type;
+
+export const OrchestrationV2SuggestThreadGroupNameResult = Schema.Struct({
+  name: Schema.String,
+});
+export type OrchestrationV2SuggestThreadGroupNameResult =
+  typeof OrchestrationV2SuggestThreadGroupNameResult.Type;
+
 export const OrchestrationV2ForceStopThreadResult = Schema.Struct({
   /**
    * `killed`: its own agent processes were killed. `released`: its provider session was torn
@@ -5422,6 +5441,10 @@ export const OrchestrationV2RpcSchemas = {
   forceStopThread: {
     input: OrchestrationV2ForceStopThreadInput,
     output: OrchestrationV2ForceStopThreadResult,
+  },
+  suggestThreadGroupName: {
+    input: OrchestrationV2SuggestThreadGroupNameInput,
+    output: OrchestrationV2SuggestThreadGroupNameResult,
   },
   getWorkflowScript: {
     input: OrchestrationV2GetWorkflowScriptInput,

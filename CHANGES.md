@@ -451,3 +451,21 @@ computer.
   project rows show the checkout a new thread will start in.
 - A project with a default machine does not auto balance. An archived or missing
   checkout on the default machine leaves the thread where it was started.
+
+## Suggested thread group names
+
+Requested on 2026-12-14. The web and desktop **Add to group** dialog has a **Suggest
+name** button that asks the title model for a name covering the threads being added.
+
+- `orchestration.suggestThreadGroupName` takes thread titles, not ids, because a
+  group's threads can be on several machines. The machine most of them run on answers.
+  It passes a `projectId` only when every thread is in one project there, so that
+  project's title model and title instructions apply; otherwise the machine's.
+- The server reuses `generateThreadTitle` with `groupThreadTitles`, which switches
+  `buildThreadTitlePrompt` to a group-naming prompt, so every text generation
+  provider supports it without driver changes. It skips link lookups.
+- The button needs the `threadGroupNameSuggestions` capability and the operate scope;
+  it hides on older or upstream servers. Mobile has no multi-select add, so it is
+  web and desktop only. No MCP tool: agents name groups themselves.
+- When upstream reworks the group dialog or title generation, keep the button on its
+  add flow and keep group naming on the title model.

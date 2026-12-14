@@ -7,6 +7,8 @@ import {
   type MessageId,
   type OrchestrationV2AppThread,
   type OrchestrationV2ConversationMessage,
+  type OrchestrationV2SuggestThreadGroupNameInput,
+  type OrchestrationV2SuggestThreadGroupNameResult,
   type RunId,
   type ServerSettingsError,
   TextGenerationError,
@@ -22,6 +24,7 @@ import * as Option from "effect/Option";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 
+import * as ServerConfig from "../config.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
 import type { OrchestratorV2Error } from "./Orchestrator.ts";
@@ -48,6 +51,10 @@ export class ThreadTitleRegenerationService extends Context.Service<
       | ServerSettingsError
       | ThreadManagementService.ThreadManagementProviderInstanceDisabledError
     >;
+    /** Names a thread group from its threads' titles with the title model. */
+    readonly suggestGroupName: (
+      input: OrchestrationV2SuggestThreadGroupNameInput,
+    ) => Effect.Effect<OrchestrationV2SuggestThreadGroupNameResult, TextGenerationError>;
   }
 >()("t3/orchestration-v2/ThreadTitleRegenerationService") {}
 
@@ -82,6 +89,7 @@ const make = Effect.gen(function* () {
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const textGeneration = yield* TextGeneration.TextGeneration;
   const fileSystem = yield* FileSystem.FileSystem;
+  const serverConfig = yield* ServerConfig.ServerConfig;
 
   const complete = (input: {
     readonly threadId: ThreadId;
@@ -263,7 +271,42 @@ const make = Effect.gen(function* () {
     yield* complete({ ...input, outcome });
   });
 
-  return ThreadTitleRegenerationService.of({ execute });
+  const suggestGroupName: ThreadTitleRegenerationService["Service"]["suggestGroupName"] = Effect.fn(
+    "ThreadTitleRegenerationService.suggestGroupName",
+  )(
+    function* (input) {
+      const project =
+        input.projectId === undefined ? Option.none() : yield* projects.get(input.projectId);
+      const projectId = Option.isSome(project) ? project.value.projectId : null;
+      const settings = resolveProjectSettings(
+        yield* serverSettings.getSettings,
+        projectId,
+      ).settings;
+      const result = yield* textGeneration.generateThreadTitle({
+        cwd: Option.isSome(project) ? project.value.workspaceRoot : serverConfig.cwd,
+        message: "",
+        // Titles are summaries, not links to look up.
+        linkedContext: "",
+        groupThreadTitles: input.titles,
+        ...(Option.isSome(project) ? { projectTitle: project.value.title } : {}),
+        instructions: settings.threadTitleInstructions,
+        modelSelection: settings.textGenerationModelSelection,
+        projectId,
+      });
+      return { name: result.title.trim() };
+    },
+    Effect.mapError((cause) =>
+      isTextGenerationError(cause)
+        ? cause
+        : new TextGenerationError({
+            operation: "suggestThreadGroupName",
+            detail: "Could not read this machine's title settings.",
+            cause,
+          }),
+    ),
+  );
+
+  return ThreadTitleRegenerationService.of({ execute, suggestGroupName });
 });
 
 export const layer = Layer.effect(ThreadTitleRegenerationService, make);
