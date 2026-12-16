@@ -5,7 +5,7 @@ import {
   type SavedConnectionRespondInput,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
-import { mFallback, msg } from "gt-i18n";
+import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 import * as Option from "effect/Option";
 import * as SubscriptionRef from "effect/SubscriptionRef";
@@ -104,7 +104,7 @@ export const executeSavedConnectionRequest = Effect.fnUntraced(function* (
 
 export function savedConnectionOutcomeText(
   card: SavedConnectionRequestResult,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ) {
   const label = card.resultLabel ?? card.label;
   switch (card.connectionStatus) {
