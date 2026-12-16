@@ -216,6 +216,8 @@ and publishing script are deployment details kept outside this repository.
 - Upstream builds are unrestricted, so an upstream server can move to a custom
   build with `t3 update X.Y.Z-custom.N --allow-downgrade`; SemVer orders
   `0.0.46-custom.1` below `0.0.46`.
+- A boot-service server's background staging of the newest release reads
+  `latest-custom` from the mirror, like `t3 update`.
 - `t3 service install` writes `T3CODE_RELEASE_BASE_URL` and
   `NODE_EXTRA_CA_CERTS` from the installing shell into the unit (or plist).
 - Two custom versions compare in full in the client version-skew check, so
@@ -342,8 +344,9 @@ now repoints the `t3` launchers itself in `prepareTrial`.
 - `BootService.realign` rewrites the unit only when it serves this T3 home, the
   launcher state names this version with no pending update, and the runtime is
   complete. It reloads systemd, re-registers a scheduled task (a disabled task
-  stays disabled), leaves launchd for its next bootstrap, and leaves service
-  state and the restart-pending marker alone.
+  stays disabled), and leaves service state and the restart-pending marker alone.
+  On macOS the launch agent starts upstream's stable launcher copy, so its plist
+  already matches every update and realign changes nothing there.
 - Failures are logged and never fail or roll back the committed update.
 
 If upstream realigns the service after launcher updates itself, adopt its
@@ -390,7 +393,8 @@ switched off at the entry points rather than deleted, to keep rebases small.
 - Web and mobile `resolveCloudPublicConfig` return no Clerk key, relay URL, or trace
   config whatever the build provides, so `hasCloudPublicConfig()` is false and every
   cloud UI hides itself.
-- The server bakes in no relay URL, Clerk key, CLI OAuth client, or trace collector.
+- The server bakes in no relay URL, Clerk key, CLI OAuth client, or trace collector
+  (`apps/server/src/cloud/hasCloudPublicConfig.ts` and `publicConfig.ts`).
   Only setting the `T3CODE_RELAY_URL` / `T3CODE_CLERK_*` variables by hand reaches the
   makers' cloud from the server CLI.
 - Keep these resolvers neutered when merging; new cloud UI should already be gated on
@@ -469,3 +473,20 @@ name** button that asks the title model for a name covering the threads being ad
   web and desktop only. No MCP tool: agents name groups themselves.
 - When upstream reworks the group dialog or title generation, keep the button on its
   add flow and keep group naming on the title model.
+
+## Windows in-app updates from the release mirror
+
+Requested on 2026-12-16. The Windows desktop app updates itself from the release
+mirror through the normal update UI (download, then restart to install), so a new
+custom build no longer needs a manual download and installer run.
+
+- A custom desktop build bakes a generic electron-updater feed at the mirror root
+  (`T3CODE_RELEASE_BASE_URL`) into `app-update.yml`, never a GitHub feed.
+  `scripts/build-custom-on-linux.sh` requires the variable and checks that the
+  build produced a `latest.yml` for its version.
+- The mirror follows upstream's managed-policy mirror layout: `latest.yml`, the
+  installer, and its blockmap at the root, beside the `v<version>/` archives. The
+  publishing script (kept outside this repository) writes `latest.yml` last.
+- The Windows PC trusts the mirror's certificate itself; the app adds no trust.
+- When upstream changes desktop feed resolution, keep custom versions on the mirror
+  feed and off GitHub.
