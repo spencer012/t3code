@@ -27,6 +27,8 @@ VP_NODE_VERSION=$(vp env exec node -p "require('./package.json').engines.node")
 export CI=true T3CODE_DESKTOP_SKIP_BUILD=false
 
 version=$(node -p "require('./apps/server/package.json').version")
+# The Windows app reads its in-app updates from the mirror's root (latest.yml).
+: "${T3CODE_RELEASE_BASE_URL:?T3CODE_RELEASE_BASE_URL must name the release mirror}"
 output_root="$repo_root/release/custom"
 linux_output="$output_root/linux"
 windows_output="$output_root/windows"
@@ -54,6 +56,8 @@ sfw node scripts/build-desktop-artifact.ts --platform win --target nsis --arch x
   --output-dir "$windows_output"
 installer="$windows_output/T3-Code-Custom-$version-x64.exe"
 [ -f "$installer" ] || { echo "The custom installer was not produced." >&2; exit 1; }
+grep -qx "version: $version" "$windows_output/latest.yml" ||
+  { echo "The custom installer's update feed (latest.yml) was not produced." >&2; exit 1; }
 
 # Android updates an installed app only when the signing key matches, so the
 # preview APK is signed with the keystore T3CODE_ANDROID_KEYSTORE names
