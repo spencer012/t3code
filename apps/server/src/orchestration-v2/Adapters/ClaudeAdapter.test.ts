@@ -652,7 +652,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
       { id: "Deploy now?", options: [{ label: "Yes" }, { label: "No" }] },
     ];
     const respond = (answers: Record<string, unknown>) =>
-      ClaudeAdapterV2.claudeSdkUserInputResponse(questions, answers);
+      ClaudeAdapter.claudeSdkUserInputResponse(questions, answers);
     assert.deepEqual(respond({ "Which approach?": ["Simple", "Safe"], "Deploy now?": "Yes" }), {
       answers: { "Which approach?": "Simple, Safe", "Deploy now?": "Yes" },
     });

@@ -154,9 +154,7 @@
     " na serwerze."
   ],
   "a279312cbf1d834e": "Oczekiwanie w pierwotnym wątku",
-  "ba8d5d38bac36bdf": "Wysłano",
   "d9fb5f81e4193e31": "Nie wysłano",
-  "f41c35d5ff8f3efe": "Zamknięto bez wysyłania",
   "d71f604a01deec35": "Błąd",
   "000365af57580164": "Mylące",
   "a76918a50ac00025": "Brakująca funkcja",
@@ -482,6 +480,14 @@
       }
     ]
   ],
+  "5ef730c06ad5d280": ["Usunąć ", ["label"], " z tej aplikacji?"],
+  "28c82870e78baf39": ["Dodać ", ["label"], " (", ["host"], ") do tej aplikacji?"],
+  "2e1404d178937d74": ["Dodać ", ["label"], " do tej aplikacji?"],
+  "72398b2ab54dd454": "Inne okno obsługuje to żądanie zapisanego połączenia.",
+  "9dcc43089d2883ec": ["Dodano ", ["label"], " w aplikacji, która odpowiedziała."],
+  "548f68891aa5b2dc": ["Usunięto ", ["label"], " w aplikacji, która odpowiedziała."],
+  "55f9cb46a630747b": ["Odmówiono usunięcia ", ["label"], "."],
+  "61f3d6578e115fa7": ["Odmówiono dodania ", ["label"], "."],
   "ea21c65daf87e2cb": "Podaj nazwę dla tego widoku.",
   "e904762129dd1de6": ["Użyj maksymalnie ", ["max"], " znaków."],
   "171d2bd28d10fcc1": "Widok o tej nazwie już istnieje.",
@@ -6365,7 +6371,8 @@
   "dd4c9171aa1932db": "Kontekst przekazany",
   "93518930036bf744": "Wątek sforkowany",
   "680804065f42e3a9": "Utworzono wątek",
-  "40a7e6fe2f6fce24": "Opinia dla zespołu T3",
+  "e09af557d06df9fa": [["operation"], " ", ["label"], ". Open the desktop or web app to answer."],
+  "b05d73377dbef911": "Agent feedback report",
   "fd895c390f33d87d": "Przenieś ten wątek",
   "804788512db53b4b": ["Podłącz ", ["target"]],
   "3731506899160dae": "Wywołanie narzędzia",
@@ -7205,12 +7212,16 @@
   "59761d631db4f3bb": "Clipboard API jest niedostępne podczas kopiowania ścieżki workspace.",
   "537cb48a8fd3a338": "Nie udało się skopiować ścieżki workspace do schowka.",
   "f438670e424867a6": "Nie udało się skopiować ścieżki",
+  "d3c5fe460ff57355": "Nie udało się zapisać domyślnego komputera",
   "715bb3406a22f84d": "Każde repozytorium zaczyna od własnej domyślnej gałęzi",
   "5b971ee9c0fee782": ["Repozytoria zaczynają od ", ["branch"], ", gdzie ją mają"],
   "094778b30d68d027": "Każdy model uruchamia się we własnym worktree.",
   "a1ebe663f55465b5": "Uruchom na",
   "3ee53199085cd423": ["Kontekst uruchomienia: ", ["context"]],
   "e7fa4b36cd271dda": "Automatyczne balansowanie",
+  "36586be2ae7d566b": "Domyślny dla tego projektu",
+  "c0e62334477c9364": "Usuń domyślny komputer projektu",
+  "01b2b50f6deb23d1": "Ustaw jako domyślny dla tego projektu",
   "0835c108d19201de": "Uruchom na",
   "b969a1b480d68ad4": "Workspace",
   "7c2184e604649f63": "Zatrzymaj bieżącą turę, aby przełączyć worktree.",
@@ -8786,6 +8797,7 @@
   "109d9b2e249f0b3b": "Nie udało się zaktualizować części wątków",
   "44ef83b3044fe629": "Nie udało się zaktualizować grupy wątku",
   "69b4919df47f81df": "Sprawdź połączenie i spróbuj ponownie.",
+  "4c6c103ebd65ba61": "Nie udało się zaproponować nazwy grupy",
   "016a8894ec3445da": "Rozgrupuj wątki",
   "3f6d72fd4277b411": "Dodaj do grupy",
   "1d712cbfb1c36bc6": "Nazwa grupy",
@@ -9298,7 +9310,11 @@
           [
             "term",
             "select",
-            { "cr": "change requesty", "mr": "merge requesty", "other": "pull requesty" }
+            {
+              "cr": "change requesty",
+              "mr": "merge requesty",
+              "other": "pull requesty"
+            }
           ]
         ],
         "many": [
@@ -9307,7 +9323,11 @@
           [
             "term",
             "select",
-            { "cr": "change requestów", "mr": "merge requestów", "other": "pull requestów" }
+            {
+              "cr": "change requestów",
+              "mr": "merge requestów",
+              "other": "pull requestów"
+            }
           ]
         ],
         "one": [
@@ -9316,7 +9336,11 @@
           [
             "term",
             "select",
-            { "cr": "change request", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "change request",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -9325,7 +9349,11 @@
           [
             "term",
             "select",
-            { "cr": "change requesta", "mr": "merge requesta", "other": "pull requesta" }
+            {
+              "cr": "change requesta",
+              "mr": "merge requesta",
+              "other": "pull requesta"
+            }
           ]
         ]
       }
@@ -10482,7 +10510,7 @@
   "071b8c1c6ac06f60": "Wyślij wiadomość, aby odrzucić żądanie i przekierować agenta",
   "a3bbbf319e38df99": "Wybierz opcję powyżej",
   "f0974c4ebb196184": "Wpisz swoją odpowiedź",
-  "5ab6871c01dee1db": "Wpisz własną odpowiedź albo zostaw puste, aby użyć wybranej opcji",
+  "d45959d0f950fe7d": "Wpisz własną odpowiedź lub dodaj notatkę do wybranej opcji",
   "dda50387fe076103": "Wybierz projekt powyżej, aby rozpocząć wątek",
   "94722bcbd8fb621e": "Włącz dostawcę w Ustawieniach, aby wysłać wiadomość",
   "aa043d5d3cbc027c": "Użyj sugerowanego promptu",
@@ -10849,11 +10877,11 @@
   "2b36dc7c5be8ad4e": "Następne multimedia",
   "49e543f73bb88d18": "Połącz ponownie z tym środowiskiem i otwórz multimedia ponownie.",
   "d6b607cda6d4b09c": "Środowisko zwróciło nieprawidłowy adres URL multimediów.",
-  "4e0710d19dfc2e7e": "Wysłać ten raport zespołowi T3?",
-  "87d0ae0723ba75d1": "To wszystko, co opuszcza Twój komputer. Nic nie zostanie wysłane, dopóki nie naciśniesz Wyślij.",
+  "c38b6f15da26fa96": "Save this report on this machine?",
+  "0c0c32b9a25e5ffd": "Reports never leave this machine. Nothing is saved unless you press Save.",
   "bf19826f81484328": "Dołącz rozmowę",
-  "ddb7e6f8ce99e657": "Tylko ktoś, kto może uruchamiać agentów na tym komputerze, może go wysłać lub odrzucić.",
-  "03c1eb603c112f47": "Nie wysyłaj",
+  "c057027cab3d8694": "Only someone who can run agents on this machine can save or decline it.",
+  "e04df0aa4c7bceef": "Don't save",
   "653405e4ed498d9f": "Wyślij",
   "a2d36524ccd2b5fb": ["Wiersze ", ["lineStart"], "–", ["lineEnd"]],
   "f63fb71a692af97e": "Zawartość pliku",
@@ -11287,6 +11315,7 @@
   "0a9329ecdd07ae0d": "Zapisywanie...",
   "ab72d114d0d156a9": "Zapisz",
   "17a26127d9e6c769": "Utwórz grupę",
+  "7ac626673bc0f68f": "Zaproponuj nazwę",
   "b1d47cb8da547ee1": "Wątki pozostaną na obecnych listach.",
   "ac670afc4c280e6f": "Pobierz jako markdown",
   "7b4d16e6e203579d": "Zapisz w obszarze roboczym",
@@ -11415,6 +11444,15 @@
   "41a63028636d3638": "Zaktualizuj serwer T3 Code tego środowiska, aby przeglądać pull requesty.",
   "9d4dd7d1d3c2c1bf": "Zgłoszenia niedostępne",
   "c9036646186708d6": "Zaktualizuj serwer T3 Code tego środowiska, aby przeglądać zgłoszenia.",
+  "8855901b487b9ac9": "Nie można odpowiedzieć na tę kartę. Odśwież wątek i spróbuj ponownie.",
+  "c4a757f113051351": "Aplikacja wykonała działanie, ale nie mogła powiadomić agenta. Wyślij wynik ponownie.",
+  "f9e7311de4a60b8a": "Aktualizowanie zapisanych połączeń...",
+  "666d5c45359d46e0": "Spowoduje to usunięcie połączenia, danych logowania i zapisanych w pamięci podręcznej wątków z tego urządzenia. Zdalna maszyna nadal działa.",
+  "ef90c332c0a03cef": "Ta aplikacja użyje linku parowania i zapisze połączenie.",
+  "5bd6b0c171cb7fbf": "Dodaj",
+  "267c53fed07153e2": "Usuń",
+  "2ccaa7b2024889b4": "Sprawdź żądanie",
+  "11bdb9a9d4cdb87a": "Wyślij wynik ponownie",
   "d11234c744676a1e": ["Pokaż ", ["label"]],
   "fe7cbb7c366db384": "Cały klucz pojawi się w wersji roboczej, a po wysłaniu również w historii czatu.",
   "993dcd04611f9571": "Zapisz bezpiecznie",
@@ -12736,8 +12774,6 @@
   "04cc8c241c47c990": "Poczekaj, aż załączniki się prześlą, albo usuń nieudane przesyłania.",
   "cf08e690c050c0af": "Nie udało się przesłać odpowiedzi użytkownika.",
   "23461ee9ffbb6b52": "Nie udało się zamknąć pytania.",
-  "d048d81935bf7670": "Twój wpisany tekst został odstawiony na bok",
-  "ef734a83cd2b189e": "Wróci do kompozytora po udzieleniu odpowiedzi na pytanie.",
   "8b16abf8ce40a955": "Klonowanie repozytorium",
   "12af31d8b5db6957": "Repozytorium nie zostało sklonowane",
   "5beb2a689598f6b9": "Kopiowanie plików",
@@ -13601,6 +13637,23 @@
   "b75105bef8f564a4": "Wyświetlanie pierwszych 1024 kolumn. Opcje Źródło i Zapisz zachowują każdą kolumnę.",
   "2a6e1b1f209c3888": "Ten plik jest pusty.",
   "192fc79eb3b5b2cb": "Ten diagram zawiera adresy URL zasobów, znaczniki, metadane węzłów lub konfigurację niestandardową. Pokaż źródło Mermaid, aby bezpiecznie go obejrzeć.",
+  "4217a63189c903ea": "Tego formatu 3D nie można wyświetlić w podglądzie.",
+  "21d8b6076e4e3064": "Nie udało się wczytać modelu.",
+  "c5e76b562abc74d0": "Podglądy 3D są ograniczone do 256 MB.",
+  "7d0b90eca679a70b": "Ten plik glTF wczytuje pliki zapisane obok niego. Otwórz go z przestrzeni roboczej lub wyeksportuj jako .glb.",
+  "3a74ceda6166e9ae": ["Nie udało się wczytać pliku ", ["file"], ", którego wymaga ten model."],
+  "3a805209ec51fc63": "Podglądy 3D wymagają WebGL, który jest niedostępny w tej przeglądarce.",
+  "802ad60717a14ffd": "Ten model nie ma geometrii.",
+  "a139139e6813b3c9": "Nie można wczytać tego modelu 3D.",
+  "ffe2e223727912d5": "Wstrzymaj animację",
+  "8f9d78a52d535421": "Odtwórz animację",
+  "c5001074f494975c": "Siatka krawędzi",
+  "508d233570f803e1": "Siatka",
+  "5f4013c07664b286": "Oś Z w górę",
+  "332e0c7026fd5ff5": "Oś Y w górę",
+  "addc7f3b72bc48c6": "Resetuj widok",
+  "d7480b3f3a392694": ["Trójkąty: ", ["triangles"], " · wierzchołki: ", ["vertices"]],
+  "5d2cd9137b7cbfa9": ["Punkty: ", ["points"]],
   "3de9550c8b6d41f4": [
     [
       "count",
@@ -14770,7 +14823,17 @@
   "ec4bf0bce12d6b9c": "Podlinkowywanie...",
   "3e42814d5a07cf27": "Podlinkuj",
   "2fa87a620c5db1e0": "Podlinkuj pull requesta",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " chce scalić do ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " chce scalić do ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Nie udało się zapisać dostępu opiekuna",
   "0132728080519974": [
     "Nie udało się skopiować linku do ",
@@ -16623,7 +16686,14 @@
   "90084d8fffa782d8": "Powiązane przez Ciebie",
   "d7ed527e069220cf": "Utworzone z tego wątku",
   "8f6d43742110dd63": "Powiązane przez agenta",
-  "a3d03da7c8b9912e": ["powiązano", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "powiązano",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Znalezione w stacku",
   "edd5611a96a67013": "Odrzucone",
   "3d6039f3e56f6448": "Oczekiwanie na stan hosta",
@@ -17399,7 +17469,12 @@
     [
       "count",
       "plural",
-      { "few": "sekundy", "many": "sekund", "one": "sekunda", "other": "sekundy" }
+      {
+        "few": "sekundy",
+        "many": "sekund",
+        "one": "sekunda",
+        "other": "sekundy"
+      }
     ]
   ],
   "ec045fc4902f8611": "Interwał sprawdzania stanu dostawcy",
@@ -18999,8 +19074,8 @@
   "30744965b7824336": "Wyłączone",
   "67b629d0f2dcabdb": "Kiedy o to poproszę",
   "7649181bd2173f19": "Automatyczne",
-  "a0027242afc82925": "Agenci nie wysyłają zespołowi T3 żadnych informacji zwrotnych.",
-  "a5660eb857f3a3e2": "Gdy o to poprosisz, agenci pokazują Ci krótki raport o T3 Code i wysyłają go zespołowi T3, jeśli wyrazisz zgodę.",
+  "56b8ca3e316060d8": "Agents write no feedback reports.",
+  "12639117364df5f8": "When you ask, agents show you a short report about T3 Code and save it on this machine if you approve.",
   "f3bab99c3035d8e4": "Agenci zgłaszają też samodzielnie napotkane problemy z T3 Code, na przykład narzędzie T3, które zawiodło.",
   "9d32746c0e493ffb": "Beta",
   "305873990baf4738": "Grupuj wątki panelu bocznego w foldery projektów. Przypięte wątki zostają na górze, a Uśpione i Dokończone pod folderami.",
@@ -20607,6 +20682,7 @@
   "34e6a30e96e3a25c": "Grupowanie projektów",
   "c1ad7ceaf68ebad5": "Kolejność projektów",
   "557a6e22489fb58d": "Sekcja robocza",
+  "cc3e68cd847aab5c": "Ostrzeżenia o obciążeniu maszyny",
   "2cbe9321e5d8acd4": "Automatyczne dokańczanie nieaktywnych wątków",
   "388f38e8ab00ab3f": "Zostawiaj wątki z pull requestem",
   "b30df6c651944a20": "Automatyczne dokańczanie scalonych wątków",
@@ -20652,6 +20728,7 @@
   "dc07aa37cbf0c321": "Grupowanie projektów",
   "2d56fec612cd7754": "Zresetuj kolejność projektów do domyślnej",
   "a5169b903d6a9126": "Zresetuj sekcję roboczą do domyślnej",
+  "1a7d5e2c2e3c4218": "Zresetuj ostrzeżenia o obciążeniu maszyny do domyślnych",
   "3ab816eed991790d": "Potwierdzenia",
   "4eb6ec087020ac5a": "Zresetuj potwierdzenie odpięcia do domyślnego",
   "9bbc5272ef9e9c14": "Potwierdzaj odpinanie wątków",
@@ -20786,6 +20863,7 @@
   "83ca942c7163904f": "Łącz pasujące repozytoria między środowiskami.",
   "609da998ca13521e": "Kolejność projektów w selektorze projektów na pasku bocznym i palecie poleceń.",
   "b4c541137a76b351": "Zwiń wątki robocze i monitorowane do sekcji roboczej. Wracają na górę skrzynki odbiorczej, gdy potrzebują Cię. Nudny pasek boczny w Laboratorium nie ma sekcji roboczej.",
+  "0564d1d02a0ed4a9": "Ostrzegaj na pasku bocznym, gdy maszyna jest przeciążona, brakuje jej pamięci lub prawie skończyło się miejsce na dysku, i oznaczaj wątki, które zużywają najwięcej.",
   "e815f49e5abedcfd": "Pytaj przed odpięciem wątku z sekcji przypiętych.",
   "41210f99adeeba78": "Wymagaj drugiego kliknięcia akcji archiwizacji w wierszu, zanim wątek zostanie zarchiwizowany.",
   "84f3d2cefc8d2a74": "Pytaj przed usunięciem wątku i jego historii czatu.",
@@ -22778,6 +22856,7 @@
   "79cc709a153be9b7": "użycie limit limit zapytań reset obudź odzyskaj kontynuuj",
   "97159b8f9c3349a4": "użycie limit limit zapytań reset odzyskaj kontynuuj",
   "cac7d70a0cd22347": "ukryj zwiń uruchomione monitorowane wątki skrzynka panel boczny półka",
+  "c8e017526ace0952": "przeciążona cpu pamięć miejsce dysk obciążenie powiadomienie ostrzeżenie pasek boczny",
   "743dda5e37bdd614": "beta foldery drzewo projektu klasyczny panel boczny",
   "43eeee8c6cc810b8": "beta nudny panel boczny foldery wiersze wielolinijkowe gałąź pull request szczegóły",
   "87826b0c9c56666e": "ukryj wywołania narzędzi komendy edycje wyszukiwania dziennik pracy aktywność cichy czat zen tylko ostateczne odpowiedzi",
@@ -22859,7 +22938,7 @@
   "0c46d104588a93ed": "telemetria analityka dane użycia śledzenie kwestie prawne rezygnacja",
   "4a235d1b7925d25e": "OTel OTLP telemetria eksport punkty końcowe logi trace'y metryki Grafana",
   "ed563ada609c0b4a": "logi trace'y procesy historia zasobów awarie spany cpu pamięć",
-  "6d39b0ef101b8992": "zgłoś błąd problem zespół t3 wyślij opinię agenci narzędzia automatycznie kiedy poproszę",
+  "7a38fe8dbe5d8f45": "report bug problem save feedback agents tools automatic when i ask",
   "5201b8c26ff58c79": "skróty klawiszowe skróty komendy powiązania json",
   "fd99201d73f2bd1d": "okno przechwytywanie zrzut ekranu",
   "e3a45cb8f4591ace": "Dołącz tekst aplikacji",
@@ -24027,6 +24106,8 @@
   "e3b21669ee91d865": "Mieszane komórki zachowują stawkę każdego środowiska, dopóki ich nie edytujesz.",
   "c85fc464592e4a64": ["Niezapisane · ", ["error"]],
   "a88a5f313dac798f": "Zapisane",
+  "58f04cd10c2f65f4": "Not saved",
+  "caa7bb4d9b65d133": "Closed without saving",
   "842d1da3568f931c": ["Zmiany mają zastosowanie do ", ["destination"]],
   "e9c2ea712df2dc1c": "Odrzuć oczekujące zmiany",
   "a96c8598ac960564": "Odrzuć zmiany",
@@ -25404,8 +25485,21 @@
   "a0a40e4f3b7652dd": [["label"], ": wpisy"],
   "6bfbb7478e35f0f6": "słownik",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" przez ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " przez ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Nie udało się wstawić instrukcji umiejętności. Wybierz kompletny, czytelny lokalny plik umiejętności.",
   "c626556267b04869": "Nie wysłano podyktowanej wiadomości. Zabezpiecz lub usuń klucze w pierwotnej wersji roboczej i wyślij ponownie.",

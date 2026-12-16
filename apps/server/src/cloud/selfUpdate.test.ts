@@ -488,7 +488,7 @@ it.layer(NodeServices.layer)("pruning runtimes on start", (it) => {
     for (const version of [
       staleVersion,
       packageJson.version,
-      ...(input.managed ? ["1.0.0", "1.1.0"] : []),
+      ...(input.managed ? ["1.0.0-custom.1", "1.1.0-custom.1"] : []),
     ]) {
       const directory = path.join(realHome, "runtime", "versions", version);
       yield* fs.makeDirectory(directory, { recursive: true });
@@ -542,7 +542,7 @@ it.layer(NodeServices.layer)("pruning runtimes on start", (it) => {
   it.effect("prunes for a boot-service server wherever it runs from", () =>
     Effect.gen(function* () {
       const { remaining } = yield* pruneOnStart({ executable: "elsewhere", managed: true });
-      expect(remaining).toEqual([packageJson.version, "1.1.0"].toSorted());
+      expect(remaining).toEqual([packageJson.version, "1.1.0-custom.1"].toSorted());
     }),
   );
 

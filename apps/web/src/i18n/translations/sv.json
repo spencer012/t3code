@@ -150,9 +150,7 @@
     " på servern."
   ],
   "a279312cbf1d834e": "Väntar i den ursprungliga tråden",
-  "ba8d5d38bac36bdf": "Skickat",
   "d9fb5f81e4193e31": "Inte skickat",
-  "f41c35d5ff8f3efe": "Stängd utan att skickas",
   "d71f604a01deec35": "Bugg",
   "000365af57580164": "Otydligt",
   "a76918a50ac00025": "Funktion saknas",
@@ -456,6 +454,14 @@
       }
     ]
   ],
+  "5ef730c06ad5d280": ["Ta bort ", ["label"], " från den här appen?"],
+  "28c82870e78baf39": ["Lägg till ", ["label"], " (", ["host"], ") i den här appen?"],
+  "2e1404d178937d74": ["Lägg till ", ["label"], " i den här appen?"],
+  "72398b2ab54dd454": "Ett annat fönster hanterar den här begäran om sparad anslutning.",
+  "9dcc43089d2883ec": [["label"], " lades till i appen som svarade."],
+  "548f68891aa5b2dc": [["label"], " togs bort i appen som svarade."],
+  "55f9cb46a630747b": ["Borttagning av ", ["label"], " avböjdes."],
+  "61f3d6578e115fa7": ["Tillägg av ", ["label"], " avböjdes."],
   "ea21c65daf87e2cb": "Ange ett namn för den här vyn.",
   "e904762129dd1de6": ["Använd högst ", ["max"], " tecken."],
   "171d2bd28d10fcc1": "Det finns redan en vy med det här namnet.",
@@ -5625,7 +5631,8 @@
   "dd4c9171aa1932db": "Kontext överlämnad",
   "93518930036bf744": "Tråden forkades",
   "680804065f42e3a9": "Tråden skapades",
-  "40a7e6fe2f6fce24": "Återkoppling till T3-teamet",
+  "e09af557d06df9fa": [["operation"], " ", ["label"], ". Open the desktop or web app to answer."],
+  "b05d73377dbef911": "Agent feedback report",
   "fd895c390f33d87d": "Flytta den här tråden",
   "804788512db53b4b": ["Länka ", ["target"]],
   "3731506899160dae": "Verktygsanrop",
@@ -6418,12 +6425,16 @@
   "59761d631db4f3bb": "Urklipps-API:t är inte tillgängligt vid kopiering av arbetsytans sökväg.",
   "537cb48a8fd3a338": "Kunde inte kopiera arbetsytans sökväg till urklipp.",
   "f438670e424867a6": "Det gick inte att kopiera sökvägen",
+  "d3c5fe460ff57355": "Kunde inte spara standarddatorn",
   "715bb3406a22f84d": "Varje repo utgår från sin egen standardgren",
   "5b971ee9c0fee782": ["Repon utgår från ", ["branch"], " där den finns"],
   "094778b30d68d027": "Varje modell startar i sin egen worktree.",
   "a1ebe663f55465b5": "Kör på",
   "3ee53199085cd423": ["Körkontext: ", ["context"]],
   "e7fa4b36cd271dda": "Balansera automatiskt",
+  "36586be2ae7d566b": "Standard för det här projektet",
+  "c0e62334477c9364": "Ta bort projektets standarddator",
+  "01b2b50f6deb23d1": "Gör till standard för det här projektet",
   "0835c108d19201de": "Kör på",
   "b969a1b480d68ad4": "Arbetsyta",
   "7c2184e604649f63": "Stoppa den aktuella omgången för att byta worktree.",
@@ -7948,6 +7959,7 @@
   "109d9b2e249f0b3b": "Vissa trådar kunde inte uppdateras",
   "44ef83b3044fe629": "Trådens grupp kunde inte uppdateras",
   "69b4919df47f81df": "Kontrollera anslutningen och försök igen.",
+  "4c6c103ebd65ba61": "Kunde inte föreslå ett gruppnamn",
   "016a8894ec3445da": "Dela upp gruppen",
   "3f6d72fd4277b411": "Lägg till i grupp",
   "1d712cbfb1c36bc6": "Gruppnamn",
@@ -8338,7 +8350,11 @@
           [
             "term",
             "select",
-            { "cr": "ändringsbegäran", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "ändringsbegäran",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8347,7 +8363,11 @@
           [
             "term",
             "select",
-            { "cr": "ändringsbegäranden", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "ändringsbegäranden",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -9456,7 +9476,7 @@
   "071b8c1c6ac06f60": "Skicka ett meddelande för att avböja och styra om agenten",
   "a3bbbf319e38df99": "Välj ett alternativ ovan",
   "f0974c4ebb196184": "Skriv ditt svar",
-  "5ab6871c01dee1db": "Skriv ditt eget svar eller lämna tomt för att använda det valda alternativet",
+  "d45959d0f950fe7d": "Skriv ett eget svar eller lägg till en anteckning till det valda alternativet",
   "dda50387fe076103": "Välj ett projekt ovan för att starta en tråd",
   "94722bcbd8fb621e": "Aktivera en leverantör i Inställningar för att skicka ett meddelande",
   "aa043d5d3cbc027c": "Använd föreslagen prompt",
@@ -9807,11 +9827,11 @@
   "2b36dc7c5be8ad4e": "Nästa media",
   "49e543f73bb88d18": "Återanslut till den här miljön och öppna mediet igen.",
   "d6b607cda6d4b09c": "Miljön returnerade en ogiltig media-URL.",
-  "4e0710d19dfc2e7e": "Skicka den här rapporten till T3-teamet?",
-  "87d0ae0723ba75d1": "Det här är allt som lämnar din dator. Inget skickas förrän du trycker på Skicka.",
+  "c38b6f15da26fa96": "Save this report on this machine?",
+  "0c0c32b9a25e5ffd": "Reports never leave this machine. Nothing is saved unless you press Save.",
   "bf19826f81484328": "Ta med konversationen",
-  "ddb7e6f8ce99e657": "Bara den som kan köra agenter på den här datorn kan skicka eller avböja rapporten.",
-  "03c1eb603c112f47": "Skicka inte",
+  "c057027cab3d8694": "Only someone who can run agents on this machine can save or decline it.",
+  "e04df0aa4c7bceef": "Don't save",
   "653405e4ed498d9f": "Skicka",
   "a2d36524ccd2b5fb": ["Rader ", ["lineStart"], "–", ["lineEnd"]],
   "f63fb71a692af97e": "Filinnehåll",
@@ -10240,6 +10260,7 @@
   "0a9329ecdd07ae0d": "Sparar...",
   "ab72d114d0d156a9": "Spara",
   "17a26127d9e6c769": "Skapa grupp",
+  "7ac626673bc0f68f": "Föreslå namn",
   "b1d47cb8da547ee1": "Trådarna stannar i sina nuvarande listor.",
   "ac670afc4c280e6f": "Ladda ned som Markdown",
   "7b4d16e6e203579d": "Spara i arbetsytan",
@@ -10366,6 +10387,15 @@
   "41a63028636d3638": "Uppdatera den här miljöns T3 Code-server för att bläddra bland pull requests.",
   "9d4dd7d1d3c2c1bf": "Ärenden är inte tillgängliga",
   "c9036646186708d6": "Uppdatera T3 Code-servern i den här miljön för att bläddra bland ärenden.",
+  "8855901b487b9ac9": "Det gick inte att svara på det här kortet. Uppdatera tråden och försök igen.",
+  "c4a757f113051351": "Appen slutförde åtgärden men kunde inte meddela agenten. Försök skicka resultatet igen.",
+  "f9e7311de4a60b8a": "Uppdaterar sparade anslutningar...",
+  "666d5c45359d46e0": "Detta glömmer anslutningen, inloggningsuppgifterna och cachade trådar på den här enheten. Fjärrdatorn fortsätter att köras.",
+  "ef90c332c0a03cef": "Den här appen löser in kopplingslänken och sparar anslutningen.",
+  "5bd6b0c171cb7fbf": "Lägg till",
+  "267c53fed07153e2": "Ta bort",
+  "2ccaa7b2024889b4": "Kontrollera begäran",
+  "11bdb9a9d4cdb87a": "Skicka resultatet igen",
   "d11234c744676a1e": ["Visa ", ["label"]],
   "fe7cbb7c366db384": "Hela nyckeln visas i utkastet och i chatthistoriken om du skickar det.",
   "993dcd04611f9571": "Spara säkert",
@@ -11618,8 +11648,6 @@
   "04cc8c241c47c990": "Vänta tills bilagorna har laddats upp eller ta bort misslyckade uppladdningar.",
   "cf08e690c050c0af": "Det gick inte att skicka användarinmatningen.",
   "23461ee9ffbb6b52": "Det gick inte att stänga frågan.",
-  "d048d81935bf7670": "Din inskrivna text lades åt sidan",
-  "ef734a83cd2b189e": "Den kommer tillbaka i inmatningsfältet när frågan har besvarats.",
   "8b16abf8ce40a955": "Klonar repo",
   "12af31d8b5db6957": "Repot klonades inte",
   "5beb2a689598f6b9": "Kopierar filer",
@@ -12458,6 +12486,23 @@
   "b75105bef8f564a4": "Visar de första 1 024 kolumnerna. Källa och Spara behåller alla kolumner.",
   "2a6e1b1f209c3888": "Den här filen är tom.",
   "192fc79eb3b5b2cb": "Det här diagrammet innehåller resurs-URL:er, markup, nodmetadata eller anpassad konfiguration. Visa Mermaid-källan för att granska det säkert.",
+  "4217a63189c903ea": "Det här 3D-formatet kan inte förhandsgranskas.",
+  "21d8b6076e4e3064": "Modellen kunde inte läsas in.",
+  "c5e76b562abc74d0": "3D-förhandsvisningar är begränsade till 256 MB.",
+  "7d0b90eca679a70b": "Den här glTF-filen läser in filer som ligger bredvid den. Öppna den från arbetsytan eller exportera den som .glb.",
+  "3a74ceda6166e9ae": ["Kunde inte läsa in ", ["file"], ", som modellen behöver."],
+  "3a805209ec51fc63": "3D-förhandsvisningar kräver WebGL, som inte är tillgängligt i den här webbläsaren.",
+  "802ad60717a14ffd": "Den här modellen har ingen geometri.",
+  "a139139e6813b3c9": "Det gick inte att läsa in 3D-modellen.",
+  "ffe2e223727912d5": "Pausa animering",
+  "8f9d78a52d535421": "Spela animering",
+  "c5001074f494975c": "Trådmodell",
+  "508d233570f803e1": "Rutnät",
+  "5f4013c07664b286": "Z-axeln uppåt",
+  "332e0c7026fd5ff5": "Y-axeln uppåt",
+  "addc7f3b72bc48c6": "Återställ vy",
+  "d7480b3f3a392694": [["triangles"], " trianglar · ", ["vertices"], " hörn"],
+  "5d2cd9137b7cbfa9": [["points"], " punkter"],
   "3de9550c8b6d41f4": [
     [
       "count",
@@ -13562,7 +13607,17 @@
   "ec4bf0bce12d6b9c": "Länkar...",
   "3e42814d5a07cf27": "Länka",
   "2fa87a620c5db1e0": "Länka pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " vill merga in i ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " vill merga in i ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Kunde inte spara underhållaråtkomst",
   "0132728080519974": [
     "Kunde inte kopiera länken till ",
@@ -15220,7 +15275,14 @@
   "90084d8fffa782d8": "Länkad av dig",
   "d7ed527e069220cf": "Skapad från den här tråden",
   "8f6d43742110dd63": "Länkad av agenten",
-  "a3d03da7c8b9912e": ["länkad", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "länkad",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Hittad i stacken",
   "edd5611a96a67013": "Avfärdad",
   "3d6039f3e56f6448": "Väntar på värdens status",
@@ -15252,10 +15314,24 @@
   "5f029a6440de2840": "Länkade objekt är inte tillgängliga",
   "f4c3f09d10b451b3": "Trådens miljö är inte tillgänglig.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " länkad"], "other": [["count"], " länkade"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " länkad"],
+        "other": [["count"], " länkade"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " öppen"], "other": [["count"], " öppna"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " öppen"],
+        "other": [["count"], " öppna"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Bevakar: agenten vaknar när kontrollerna är klara, någon kommenterar eller grenen får konflikter",
   "15a560968264b0ed": "Öppna",
@@ -15934,7 +16010,16 @@
   "e05df18a60c4310e": "Delad policy",
   "1a242d5421628927": "Styr om bakgrundsarbete får köras efter att ett prenumererat intervall har utlösts.",
   "77fdf9a4e5c0285d": "Uppdatera status för fjärrgrenar i bakgrunden.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "sekund", "other": "sekunder" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "sekund",
+        "other": "sekunder"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervall för leverantörshälsa",
   "bae66b38e31db722": "Uppdatera leverantörernas tillgänglighet, versioner och autentiseringsstatus. Uppdateringar av modellkatalogen följer leverantörens uppdateringskontroller.",
   "4105164e21ea3baf": "Strömövervakning av värd",
@@ -17445,8 +17530,8 @@
   "30744965b7824336": "Av",
   "67b629d0f2dcabdb": "När jag ber om det",
   "7649181bd2173f19": "Automatisk",
-  "a0027242afc82925": "Agenter skickar ingen återkoppling till T3-teamet.",
-  "a5660eb857f3a3e2": "När du ber om det visar agenter en kort rapport om T3 Code och skickar den till T3-teamet om du godkänner den.",
+  "56b8ca3e316060d8": "Agents write no feedback reports.",
+  "12639117364df5f8": "When you ask, agents show you a short report about T3 Code and save it on this machine if you approve.",
   "f3bab99c3035d8e4": "Agenter rapporterar även problem med T3 Code som de själva stöter på, till exempel ett T3-verktyg som misslyckats.",
   "9d32746c0e493ffb": "Beta",
   "305873990baf4738": "Gruppera trådar i sidofältet i projektmappar. Fästa trådar ligger överst, och Snoozade och Klara ligger under mapparna.",
@@ -19012,6 +19097,7 @@
   "34e6a30e96e3a25c": "Projektgruppering",
   "c1ad7ceaf68ebad5": "Projektordning",
   "557a6e22489fb58d": "Avsnittet Arbetar",
+  "cc3e68cd847aab5c": "Varningar om datorbelastning",
   "2cbe9321e5d8acd4": "Markera inaktiva trådar som klara automatiskt",
   "388f38e8ab00ab3f": "Behåll trådar med en PR",
   "b30df6c651944a20": "Markera mergade trådar som klara automatiskt",
@@ -19057,6 +19143,7 @@
   "dc07aa37cbf0c321": "Projektgruppering",
   "2d56fec612cd7754": "Återställ projektordning till standard",
   "a5169b903d6a9126": "Återställ avsnittet Arbetar till standard",
+  "1a7d5e2c2e3c4218": "Återställ varningar om datorbelastning till standard",
   "3ab816eed991790d": "Bekräftelser",
   "4eb6ec087020ac5a": "Återställ bekräftelse vid lossning till standard",
   "9bbc5272ef9e9c14": "Bekräfta lossning av trådar",
@@ -19191,6 +19278,7 @@
   "83ca942c7163904f": "Slå ihop matchande repon från olika miljöer.",
   "609da998ca13521e": "Ordningen på projekt i sidofältets projektväljare och kommandopaletten.",
   "b4c541137a76b351": "Fäll in arbetande och övervakande trådar i avsnittet Arbetar. De återvänder överst i inkorgen när de behöver dig. Det enkla sidofältet i Labs har inget avsnitt Arbetar.",
+  "0564d1d02a0ed4a9": "Varna i sidofältet när en dator är överbelastad, har ont om minne eller nästan slut på diskutrymme, och markera trådarna som använder mest.",
   "e815f49e5abedcfd": "Fråga innan en tråd lossas från avsnittet för fästa trådar.",
   "41210f99adeeba78": "Kräv ett andra klick på arkiveringsåtgärden innan en tråd arkiveras.",
   "84f3d2cefc8d2a74": "Fråga innan en tråd och dess chatthistorik tas bort.",
@@ -21120,6 +21208,7 @@
   "79cc709a153be9b7": "användning kvot hastighetsbegränsning återställning vakna återhämta fortsätt",
   "97159b8f9c3349a4": "användning kvot hastighetsbegränsning återställning återhämta fortsätt",
   "cac7d70a0cd22347": "dölj fäll ihop pågående bevakning trådar inkorg sidofält hylla",
+  "c8e017526ace0952": "överbelastad cpu minne diskutrymme disk belastning avisering varning sidofält",
   "743dda5e37bdd614": "beta mappar projektträd klassiskt sidofält",
   "43eeee8c6cc810b8": "beta enkelt sidofält mapprader flera rader gren pull request detaljer",
   "87826b0c9c56666e": "dölj verktygsanrop kommandon redigeringar sökningar arbetslogg aktivitet tyst chatt zen bara slutliga svar",
@@ -21201,7 +21290,7 @@
   "0c46d104588a93ed": "telemetri analys användningsdata spårning juridiskt avböj",
   "4a235d1b7925d25e": "OTel OTLP telemetri export slutpunkter loggar spår mätvärden Grafana",
   "ed563ada609c0b4a": "loggar spår processer resurshistorik fel spans cpu minne",
-  "6d39b0ef101b8992": "rapport bugg problem t3 team skicka återkoppling agenter verktyg automatiskt när jag ber om det",
+  "7a38fe8dbe5d8f45": "report bug problem save feedback agents tools automatic when i ask",
   "5201b8c26ff58c79": "kortkommandon snabbtangenter kommandon tangentbindningar json",
   "fd99201d73f2bd1d": "fönster fånga skärmbild",
   "e3a45cb8f4591ace": "Ta med apptext",
@@ -22200,6 +22289,8 @@
   "e3b21669ee91d865": "Blandade celler behåller varje miljös pris tills du redigerar dem.",
   "c85fc464592e4a64": ["Inte sparat · ", ["error"]],
   "a88a5f313dac798f": "Sparat",
+  "58f04cd10c2f65f4": "Not saved",
+  "caa7bb4d9b65d133": "Closed without saving",
   "842d1da3568f931c": ["Ändringarna gäller ", ["destination"]],
   "e9c2ea712df2dc1c": "Kasta väntande ändringar",
   "a96c8598ac960564": "Kasta ändringar",
@@ -23538,8 +23629,21 @@
   "a0a40e4f3b7652dd": ["Poster i ", ["label"]],
   "6bfbb7478e35f0f6": "ordlistan",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" via ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " via ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Det gick inte att infoga färdighetens instruktioner. Välj en fullständig, läsbar lokal färdighetsfil.",
   "c626556267b04869": "Dikteringen skickades inte. Spara nycklarna säkert eller ta bort dem från det ursprungliga utkastet och skicka igen.",

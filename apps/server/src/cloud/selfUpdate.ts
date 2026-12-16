@@ -350,7 +350,7 @@ export const make = Effect.fn("cloud.server_self_update.make")(function* (
     }).pipe(Effect.onError(() => (stageOnly ? Effect.void : Ref.set(installing, false))));
   });
 
-  const channel = cliReleaseChannelOf(packageJson.version);
+  const channel = cliReleaseChannelOf(runningVersion);
   if (
     capability === "boot-service" &&
     launcher.protocol !== undefined &&
@@ -362,11 +362,11 @@ export const make = Effect.fn("cloud.server_self_update.make")(function* (
     const stageLatest = Effect.fn("cloud.server_self_update.stage_latest")(function* () {
       if (yield* Ref.get(installing)) return;
       const targetVersion = yield* mirror === undefined
-        ? resolveNewestVersion(channel)
+        ? resolveNewestVersion(channel, undefined, undefined, releaseBaseUrl)
         : resolveMirrorVersion(mirror, channel);
       if (
         !isExactServiceVersion(targetVersion) ||
-        compareExactServiceVersions(targetVersion, staged ?? packageJson.version) <= 0
+        compareExactServiceVersions(targetVersion, staged ?? runningVersion) <= 0
       )
         return;
       yield* update({ targetVersion, stageOnly: true });

@@ -566,6 +566,7 @@ it.layer(NodeServices.layer)("prunePinnedRuntimes", (it) => {
         arch: "x64",
         runner: extractingRunner(fs, path),
         httpClient: releaseHttpClient(""),
+        runningVersion: "1.0.0",
         validate: () => Effect.void,
       });
       yield* prunePinnedRuntimes({ baseDir, keep: ["1.2.4"] }).pipe(
