@@ -80,7 +80,6 @@ import * as ServerLifecycleEvents from "./serverLifecycleEvents.ts";
 import * as ServerRuntimeStartup from "./serverRuntimeStartup.ts";
 import * as ServerSettings from "./serverSettings.ts";
 import * as SourceControlProviderRegistry from "./sourceControl/SourceControlProviderRegistry.ts";
-import { layerTestAnalytics } from "../testkit/AnalyticsFixtures.ts";
 import * as TextGeneration from "./textGeneration/TextGeneration.ts";
 import * as GitVcsDriver from "./vcs/GitVcsDriver.ts";
 import * as VcsDriverRegistry from "./vcs/VcsDriverRegistry.ts";
@@ -455,7 +454,6 @@ const layerStartupDependencies = (options: {
         handle: () => Effect.void,
       }),
     ),
-    layerTestAnalytics,
     ExternalLauncher.layer.pipe(Layer.provide(layerCoreBase)),
     Layer.succeed(
       HttpServer.HttpServer,

@@ -7,11 +7,10 @@ import {
   type ModelViewer,
 } from "@t3tools/client-runtime/model-viewer";
 import { gltfExternalUris, modelPreviewFormat } from "@t3tools/shared/filePreview";
-import { msg, useGT } from "gt-react";
+import { type M, msg, useGT, useMessages } from "gt-react";
 import { Axis3dIcon, BoxIcon, Grid3x3Icon, PauseIcon, PlayIcon, RotateCcwIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import { m } from "~/i18n/messages";
 import { observeResize } from "~/lib/observeResize";
 
 import { FileSurfaceAction, FileSurfaceFailure, FileSurfaceLoading } from "./fileSurfaceChrome";
@@ -31,6 +30,7 @@ async function readModel(
   name: string,
   resolveDependency: ((uri: string) => Promise<string | null>) | undefined,
   signal: AbortSignal,
+  m: M,
 ): Promise<LoadedModel> {
   const format = modelPreviewFormat({ name });
   if (!format) throw new Error(m(msg("This 3D format can't be previewed.")));
@@ -66,6 +66,8 @@ export default function ModelFilePreview(props: {
   readonly resolveDependency?: ((uri: string) => Promise<string | null>) | undefined;
 }) {
   const gt = useGT();
+  const messages = useMessages();
+  const readMessages = useEffectEvent(() => messages);
   const containerRef = useRef<HTMLDivElement>(null);
   const [viewer, setViewer] = useState<ModelViewer | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -89,8 +91,9 @@ export default function ModelFilePreview(props: {
     setError(null);
     setWireframe(false);
     setPlaying(false);
+    const m = readMessages();
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- The resolver is read once per load; a new file remounts this viewer.
-    void readModel(props.src, props.name, props.resolveDependency, controller.signal)
+    void readModel(props.src, props.name, props.resolveDependency, controller.signal, m)
       .then((model) => {
         if (controller.signal.aborted) return disposeModel(model.root);
         try {
