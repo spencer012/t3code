@@ -85,7 +85,6 @@ import * as SourceControlBuiltInDrivers from "../sourceControl/builtInDrivers.ts
 import * as ServerSourceControlHost from "../sourceControl/ServerSourceControlHost.ts";
 import * as SourceControlProviderRegistry from "../sourceControl/SourceControlProviderRegistry.ts";
 import * as SourceControlRepositoryService from "../sourceControl/SourceControlRepositoryService.ts";
-import * as AnalyticsService from "../telemetry/AnalyticsService.ts";
 import * as TerminalManager from "../terminal/Manager.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
@@ -99,6 +98,7 @@ import * as TaskFolders from "../workspace/TaskFolders.ts";
 import * as TaskFolderStore from "../workspace/TaskFolderStore.ts";
 import * as WorkspaceFolders from "../workspace/WorkspaceFolders.ts";
 import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
+import * as UsageLimitSources from "../usage/UsageLimitSources.ts";
 import { buildCodexAdditionalContext } from "./CodexDeveloperInstructions.ts";
 import * as DocumentText from "./DocumentText.ts";
 import * as ModelManifest from "./ModelManifest.ts";
@@ -200,7 +200,6 @@ const layerSecrets = Layer.mergeAll(
 const layerIdentityAndStores = Layer.mergeAll(
   ServerEnvironment.layer,
   AssetSigner.layer,
-  AnalyticsService.layer,
   DocumentText.layer,
   EnvironmentThemeService.layer,
   HomeWidgets.layer,
@@ -303,6 +302,7 @@ const layerPeersAndHandoff = Layer.mergeAll(
   ThreadHandoff.layer,
   HandoffImport.layer,
   ThreadIssueService.layer,
+  UsageLimitSources.layer,
 ).pipe(Layer.provideMerge(layerPeerForwarding));
 
 const layerAdvertisedTools = McpHttpServer.layerTools.pipe(

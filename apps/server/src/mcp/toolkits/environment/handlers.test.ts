@@ -32,10 +32,6 @@ import * as McpToolAccess from "../../McpToolAccess.ts";
 import { idleThreadProjection, liveThreadShell } from "../../McpToolAccess.testkit.ts";
 import * as EnvironmentHandlers from "./handlers.ts";
 import { EnvironmentToolkit } from "./tools.ts";
-import * as Environment from "../../../environment/ServerEnvironment.ts";
-import * as ThreadCommandExecutor from "../../../orchestration-v2/ThreadCommandExecutor.ts";
-import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
-import * as Projects from "../../../project/ProjectService.ts";
 import * as ProviderUsageLimitsMcpService from "../../ProviderUsageLimitsMcpService.ts";
 import * as UsageLimitsService from "../../../usage/UsageLimitsService.ts";
 
@@ -111,6 +107,8 @@ const layerEnvironment = (
   overrides: {
     readonly consumeSecret?: SecretRequests.SecretRequests["Service"]["consume"];
     readonly settings?: Partial<ServerSettings>;
+    readonly invocation?: Partial<McpInvocationContext.McpInvocationScope>;
+    readonly readUsageLimits?: UsageLimitsService.UsageLimitsService["Service"]["read"];
   } = {},
 ) => {
   const layerBase = McpToolkitSupport.makeMcpTestBaseLayer({
@@ -150,7 +148,17 @@ const layerEnvironment = (
   return McpToolAccess.HandlersLayer.layer(EnvironmentHandlers.layer).pipe(
     Layer.provideMerge(
       Layer.mergeAll(
-        Layer.mock(ProviderUsageLimitsMcpService.ProviderUsageLimitsMcpService)({}),
+        ProviderUsageLimitsMcpService.layer.pipe(
+          Layer.provide(
+            Layer.succeed(
+              UsageLimitsService.UsageLimitsService,
+              UsageLimitsService.UsageLimitsService.of({
+                read: overrides.readUsageLimits ?? (() => Effect.die("unexpected quota read")),
+              }),
+            ),
+          ),
+          Layer.provide(layerSignIn),
+        ),
         layerSignIn,
         Layer.succeed(McpInvocationContext.McpInvocationContext, {
           environmentId,
@@ -163,6 +171,7 @@ const layerEnvironment = (
           client: undefined,
           capabilities: new Set(["orchestration" as const]),
           issuedAt: 0,
+          ...overrides.invocation,
         }),
         HostResources.layer.pipe(
           Layer.provide(NativeTelemetryClient.layerTest()),
@@ -341,40 +350,6 @@ it.effect.each(["read-only", "wrong-environment", "missing-capability"] as const
   (scenario) =>
     Effect.gen(function* () {
       const report = { readAt: "1970-01-01T00:00:00.000Z", providers: [], sources: [] };
-      const dependencies = Layer.mergeAll(
-        Layer.succeed(McpInvocationContext.McpInvocationContext, {
-          environmentId:
-            scenario === "wrong-environment" ? EnvironmentId.make("other") : environmentId,
-          requestNamespace: "client:quota",
-          thread: undefined,
-          client: { sessionId: "quota", label: "Quota client", access: "read-only" },
-          capabilities: new Set(
-            scenario === "missing-capability" ? [] : ["orchestration" as const],
-          ),
-          issuedAt: 0,
-        }),
-        Layer.mock(ThreadManagement.ThreadManagementService)({}),
-        Layer.mock(Environment.ServerEnvironment)({
-          getDescriptor: Effect.succeed({
-            environmentId,
-            label: "Test",
-            platform: { os: "linux", arch: "x64" },
-            serverVersion: "0.0.0",
-            capabilities: { repositoryIdentity: false },
-          }),
-        }),
-        Layer.mock(Settings.ServerSettingsService)({}),
-        Layer.mock(Projects.ProjectService)({}),
-        Layer.mock(SecretRequests.SecretRequests)({}),
-        Layer.mock(HostResources.HostResources)({}),
-        ThreadCommandExecutor.layer,
-        Layer.mock(UsageLimitsService.UsageLimitsService)({
-          read: () =>
-            scenario === "read-only"
-              ? Effect.succeed(report)
-              : Effect.die("unauthorized quota read"),
-        }),
-      );
       const result = yield* Effect.gen(function* () {
         const toolkit = yield* EnvironmentToolkit;
         return yield* toolkit
@@ -382,10 +357,22 @@ it.effect.each(["read-only", "wrong-environment", "missing-capability"] as const
           .pipe(Stream.unwrap, Stream.runCollect);
       }).pipe(
         Effect.provide(
-          McpToolAccess.HandlersLayer.layer(EnvironmentHandlers.layer).pipe(
-            Layer.provideMerge(ProviderUsageLimitsMcpService.layer),
-            Layer.provideMerge(dependencies),
-          ),
+          layerEnvironment({
+            invocation: {
+              environmentId:
+                scenario === "wrong-environment" ? EnvironmentId.make("other") : environmentId,
+              requestNamespace: "client:quota",
+              thread: undefined,
+              client: { sessionId: "quota", label: "Quota client", access: "read-only" },
+              capabilities: new Set(
+                scenario === "missing-capability" ? [] : ["orchestration" as const],
+              ),
+            },
+            readUsageLimits: () =>
+              scenario === "read-only"
+                ? Effect.succeed(report)
+                : Effect.die("unauthorized quota read"),
+          }),
         ),
       );
       expect(result.at(-1)?.result).toMatchObject(

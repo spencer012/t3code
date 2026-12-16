@@ -1536,7 +1536,8 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
     }),
   );
 
-  it.effect.each(["linux", "darwin", "win32"] as const)(
+  // launchd starts a stable launcher copy, so its plist already matches every update.
+  it.effect.each(["linux", "win32"] as const)(
     "realigns the unit with an update the launcher committed, without restarting it, on %s",
     (platform) =>
       Effect.gen(function* () {
@@ -1571,9 +1572,7 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
         expect(managerCommands).toEqual(
           platform === "linux"
             ? ["systemctl --user daemon-reload"]
-            : platform === "win32"
-              ? [expect.stringMatching(/ \/Create \/XML .* \/TN t3code-PC-theo \/F$/)]
-              : [],
+            : [expect.stringMatching(/ \/Create \/XML .* \/TN t3code-PC-theo \/F$/)],
         );
         expect(yield* fs.exists(`${plan.baseDir}/runtime/${SERVICE_RESTART_PENDING_FILE}`)).toBe(
           false,
@@ -1581,7 +1580,7 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
         commands.length = 0;
         expect(yield* updated.realign).toBe(false);
         expect(commands.filter((command) => !command.includes("/Query"))).toEqual([]);
-        if (platform !== "win32") expect((yield* updated.status).current).toBe(true);
+        if (platform === "linux") expect((yield* updated.status).current).toBe(true);
       }),
   );
 
