@@ -2877,11 +2877,15 @@ export const resolveGitHubPublishConfig = Effect.fn("resolveGitHubPublishConfig"
 });
 
 // A custom build updates only from the release mirror, whose root holds latest.yml and installers.
+// The channel is pinned because electron-builder would otherwise name the feed custom.yml after the
+// version's prerelease tag, while the app reads latest.yml.
 export const resolveCustomPublishConfig = Effect.fn("resolveCustomPublishConfig")(function* () {
   const baseUrl = Option.getOrUndefined(
     yield* Config.String(CLI_RELEASE_BASE_URL_ENV).pipe(Config.option),
   )?.trim();
-  return baseUrl ? { provider: "generic" as const, url: baseUrl } : undefined;
+  return baseUrl
+    ? { provider: "generic" as const, url: baseUrl, channel: "latest" as const }
+    : undefined;
 });
 
 export function resolveDesktopUpdateChannel(version: string): "latest" | "nightly" {
