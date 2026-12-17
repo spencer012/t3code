@@ -508,3 +508,17 @@ agent-made HTML page saved to Drive opened as source.
 - The ZIP archive view still offers only its share button.
 - When upstream reworks the attachment viewer, `useMediaActions` or the native
   controls module, keep a one-tap Download beside **Save or share** on Android.
+
+## Node 26.15.1 pin until upstream bumps it
+
+Requested on 2026-12-17. Root `package.json` pins `engines.node` to `26.15.1`, the
+first Node 26 release with the fix for CVE-2026-143945 (a V8 use-after-free in
+`JSON.parse`). Upstream still pins 26.14.0, and its bump is the open
+pingdotgg/t3code#52053. Everything else (the server's single-executable build, CI,
+`scripts/build-custom-on-linux.sh` and Vite+'s runtime selection) reads that field.
+
+- Before publishing a custom build, check that the Linux server binary embeds the
+  fixed Node: `LC_ALL=C grep -aoE 'node-v[0-9]+\.[0-9]+\.[0-9]+\.tar'
+  apps/server/dist-exe/t3 | head -1` must print `node-v26.15.1.tar` or later.
+- When upstream ships 26.15.1 or later, take upstream's value on rebase and
+  delete this section. Never let a conflict lower the version.
