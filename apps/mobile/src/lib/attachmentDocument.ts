@@ -23,11 +23,17 @@ import { File } from "expo-file-system";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState } from "react";
+import { ToastAndroid } from "react-native";
 
 import type { FileBackedComposerAttachment } from "./composerImages";
 import { localAttachmentPreviewAtom, localAttachmentPreviewState } from "./localAttachmentPreview";
-import { downloadAndShareAttachment, shareLocalAttachment } from "./attachmentDownload";
+import {
+  downloadAndShareAttachment,
+  saveAttachmentToDownloads,
+  shareLocalAttachment,
+} from "./attachmentDownload";
 import {
   type AuthorizedAssetUrl,
   refreshAssetUrl,
@@ -138,6 +144,9 @@ export function useAttachmentDocument(input: {
   const shareController = useRef<AbortController | null>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- aborts the in-flight attachment share download when the component unmounts
   useEffect(() => () => shareController.current?.abort(), []);
+  const downloadController = useRef<AbortController | null>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- aborts the in-flight save to Downloads when the component unmounts
+  useEffect(() => () => downloadController.current?.abort(), []);
   const resource = {
     _tag: "attachment" as const,
     attachmentId: input.attachmentId,
@@ -150,6 +159,7 @@ export function useAttachmentDocument(input: {
   const [rendered, setRendered] = useState(true);
   const [revision, setRevision] = useState(0);
   const [sharing, setSharing] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const attachment = input.attachment;
   const localPreviewAtom = localAttachmentPreviewAtom(attachment);
   const localPreview = localAttachmentPreviewState(useAtomValue(localPreviewAtom));
@@ -255,6 +265,34 @@ export function useAttachmentDocument(input: {
       );
     }
   };
+  const download = async () => {
+    if (!uri || downloading) return;
+    setDownloading(true);
+    const controller = new AbortController();
+    downloadController.current = controller;
+    const result = await settlePromise(async () =>
+      saveAttachmentToDownloads({
+        uri: isLocalUri(uri) ? uri : ((await refresh()) ?? uri),
+        attachment: { name: input.name, mimeType: input.mimeType },
+        signal: controller.signal,
+      }),
+    );
+    if (downloadController.current === controller) downloadController.current = null;
+    if (controller.signal.aborted) return;
+    setDownloading(false);
+    if (AsyncResult.isFailure(result)) {
+      const cause = squashAtomCommandFailure(result);
+      Dialog.alert(
+        resolve(msg("Could not save file")),
+        errorDisplayMessage(cause, resolve) ?? resolve(msg("Please try again.")),
+      );
+      return;
+    }
+    const name = result.value;
+    if (name === null) return;
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    ToastAndroid.show(resolve(msg`Saved to Downloads as ${{ name }}`), ToastAndroid.LONG);
+  };
   return {
     kind: openNative ? ("unsupported" as const) : kind,
     ...presentation,
@@ -276,5 +314,7 @@ export function useAttachmentDocument(input: {
     loadEvents: { onLoad: handleLoad, onLoadError: handleLoadError },
     share,
     sharing,
+    download,
+    downloading,
   };
 }

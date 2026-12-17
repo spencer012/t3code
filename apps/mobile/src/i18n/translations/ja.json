@@ -22733,5 +22733,14 @@
   "2632b0e7b1457548": "Reports never leave this machine. Nothing is saved unless you tap Save.",
   "c057027cab3d8694": "Only someone who can run agents on this machine can save or decline it.",
   "f0974c4ebb196184": "回答を入力",
-  "d45959d0f950fe7d": "独自の回答を入力するか、選択したオプションにメモを追加してください"
+  "d45959d0f950fe7d": "独自の回答を入力するか、選択したオプションにメモを追加してください",
+  "d526fbc1e4b55df2": "ファイルをダウンロードに保存できませんでした。",
+  "1f927aa02e0a7ca4": "ダウンロードに保存中…",
+  "c723b7b652e1bd7f": "ダウンロード",
+  "dec4e0275eef42db": [
+    [
+      "name"
+    ],
+    " としてダウンロードに保存しました"
+  ]
 }

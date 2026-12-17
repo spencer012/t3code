@@ -23086,5 +23086,14 @@
   "2632b0e7b1457548": "Reports never leave this machine. Nothing is saved unless you tap Save.",
   "c057027cab3d8694": "Only someone who can run agents on this machine can save or decline it.",
   "f0974c4ebb196184": "输入你的回答",
-  "d45959d0f950fe7d": "输入你自己的回答，或为所选选项添加备注"
+  "d45959d0f950fe7d": "输入你自己的回答，或为所选选项添加备注",
+  "d526fbc1e4b55df2": "无法将文件保存到“下载”。",
+  "1f927aa02e0a7ca4": "正在保存到“下载”…",
+  "c723b7b652e1bd7f": "下载",
+  "dec4e0275eef42db": [
+    "已保存到“下载”，文件名为 ",
+    [
+      "name"
+    ]
+  ]
 }

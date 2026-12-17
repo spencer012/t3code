@@ -90,6 +90,15 @@ class T3NativeControlsModule : Module() {
       }
     }
 
+    AsyncFunction("saveToDownloads").Coroutine { uri: String, mimeType: String, name: String ->
+      val context = appContext.reactContext ?: error("The app is not active.")
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        withContext(Dispatchers.IO) { saveToDownloads(context, Uri.parse(uri), mimeType, name) }
+      } else {
+        error("Saving to Downloads needs Android 10 or later.")
+      }
+    }
+
     OnActivityResult { _, (requestCode) ->
       if (requestCode == 7343) {
         filePreviewPromise?.resolve(null)
@@ -188,25 +197,55 @@ internal fun isConsumableLaunchIntent(
 @RequiresApi(Build.VERSION_CODES.Q)
 private fun saveToMediaLibrary(context: Context, source: Uri, mimeType: String, name: String) {
   val video = mimeType.startsWith("video/")
-  val kind = if (video) "video" else "image"
-  val resolver = context.contentResolver
-  val values = ContentValues().apply {
-    put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-    put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-    put(
-      MediaStore.MediaColumns.RELATIVE_PATH,
-      "${if (video) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES}/T3 Code"
-    )
-    put(MediaStore.MediaColumns.IS_PENDING, 1)
-  }
   val collection = if (video) {
     MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
   } else {
     MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
   }
+  val folder = if (video) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES
+  insertIntoMediaStore(
+    context, collection, "$folder/T3 Code", source, mimeType, name, if (video) "video" else "image"
+  )
+}
+
+/** Returns the saved file's name, which MediaStore suffixes when Downloads already has one. */
+@RequiresApi(Build.VERSION_CODES.Q)
+private fun saveToDownloads(context: Context, source: Uri, mimeType: String, name: String): String {
+  val target = insertIntoMediaStore(
+    context,
+    MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),
+    Environment.DIRECTORY_DOWNLOADS,
+    source,
+    mimeType,
+    name,
+    "file"
+  )
+  return context.contentResolver
+    .query(target, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)
+    ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+    ?: name
+}
+
+@RequiresApi(Build.VERSION_CODES.Q)
+private fun insertIntoMediaStore(
+  context: Context,
+  collection: Uri,
+  relativePath: String,
+  source: Uri,
+  mimeType: String,
+  name: String,
+  kind: String
+): Uri {
+  val resolver = context.contentResolver
+  val values = ContentValues().apply {
+    put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+    put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+    put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
+    put(MediaStore.MediaColumns.IS_PENDING, 1)
+  }
   val target =
     resolver.insert(collection, values)
-      ?: error("Could not create the $kind in the gallery.")
+      ?: error("Could not create the $kind on this device.")
   runCatching {
     val input = resolver.openInputStream(source) ?: error("The $kind is no longer available.")
     input.use { from ->
@@ -220,4 +259,5 @@ private fun saveToMediaLibrary(context: Context, source: Uri, mimeType: String, 
       null
     )
   }.onFailure { resolver.delete(target, null, null) }.getOrThrow()
+  return target
 }

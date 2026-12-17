@@ -25943,5 +25943,14 @@
   "2632b0e7b1457548": "Reports never leave this machine. Nothing is saved unless you tap Save.",
   "c057027cab3d8694": "Only someone who can run agents on this machine can save or decline it.",
   "f0974c4ebb196184": "Escribe tu respuesta",
-  "d45959d0f950fe7d": "Escribe tu propia respuesta o añade una nota a la opción seleccionada"
+  "d45959d0f950fe7d": "Escribe tu propia respuesta o añade una nota a la opción seleccionada",
+  "d526fbc1e4b55df2": "No se pudo guardar el archivo en Descargas.",
+  "1f927aa02e0a7ca4": "Guardando en Descargas…",
+  "c723b7b652e1bd7f": "Descargar",
+  "dec4e0275eef42db": [
+    "Guardado en Descargas como ",
+    [
+      "name"
+    ]
+  ]
 }

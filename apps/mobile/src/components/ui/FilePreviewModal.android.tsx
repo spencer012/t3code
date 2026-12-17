@@ -48,6 +48,7 @@ function PdfDocumentPreview(props: {
     remote?.resource ?? null,
   );
   const save = media.actions.find((action) => action.id === "save");
+  const download = media.actions.find((action) => action.id === "download");
   const addToChat = media.actions.find((action) => action.id === "add-to-chat");
   return (
     <Modal
@@ -72,6 +73,19 @@ function PdfDocumentPreview(props: {
                     icon: "plus.bubble" as const,
                     disabled: addToChat.disabled,
                     onPress: addToChat.run,
+                  },
+                ]
+              : []),
+            ...(download
+              ? [
+                  {
+                    accessibilityLabel: gt({
+                      context: "verb, saves the file to the Downloads folder",
+                    })`Download`,
+                    icon: "arrow.down.circle" as const,
+                    disabled: download.disabled,
+                    loading: media.downloading,
+                    onPress: () => void download.run(),
                   },
                 ]
               : []),

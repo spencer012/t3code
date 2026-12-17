@@ -25883,5 +25883,14 @@
   "2632b0e7b1457548": "Reports never leave this machine. Nothing is saved unless you tap Save.",
   "c057027cab3d8694": "Only someone who can run agents on this machine can save or decline it.",
   "f0974c4ebb196184": "Skriv ditt svar",
-  "d45959d0f950fe7d": "Skriv ett eget svar eller lägg till en anteckning till det valda alternativet"
+  "d45959d0f950fe7d": "Skriv ett eget svar eller lägg till en anteckning till det valda alternativet",
+  "d526fbc1e4b55df2": "Det gick inte att spara filen i Hämtade filer.",
+  "1f927aa02e0a7ca4": "Sparar i Hämtade filer…",
+  "c723b7b652e1bd7f": "Ladda ned",
+  "dec4e0275eef42db": [
+    "Sparad i Hämtade filer som ",
+    [
+      "name"
+    ]
+  ]
 }
