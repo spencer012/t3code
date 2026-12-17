@@ -16,6 +16,7 @@ import { FilePreviewModal, type FilePreviewSource } from "../../components/ui/Fi
 import { voiceMessageDuration } from "@t3tools/shared/speech";
 import { useAttachmentDocument } from "../../lib/attachmentDocument";
 import { nativeViewerErrorMessage } from "../../lib/attachmentDownload";
+import { canSaveToDownloads } from "../../lib/saveToMediaLibrary";
 import { isFileBackedComposerAttachment } from "../../lib/composerImages";
 import { copyTextWithHaptic } from "../../lib/copyTextWithHaptic";
 import { removeComposerDraftAttachment, useComposerDraft } from "../../state/use-composer-drafts";
@@ -113,7 +114,8 @@ export function AttachmentFileScreen(props: AttachmentFileScreenProps) {
     handleBack();
   };
 
-  const { content, renderedMode, activeMode, setRendered, share, sharing } = document;
+  const { content, renderedMode, activeMode, setRendered, share, sharing, download, downloading } =
+    document;
   const menuActions = [
     renderedMode
       ? ({
@@ -152,6 +154,17 @@ export function AttachmentFileScreen(props: AttachmentFileScreenProps) {
           icon: "doc.on.doc",
           inline: false,
           onPress: () => copyTextWithHaptic(content.text),
+        } as const)
+      : null,
+    uri && canSaveToDownloads
+      ? ({
+          id: "download",
+          title: downloading
+            ? gt`Saving to Downloads…`
+            : gt({ context: "verb, saves the file to the Downloads folder" })`Download`,
+          icon: "arrow.down.circle",
+          inline: false,
+          onPress: () => void download(),
         } as const)
       : null,
     uri

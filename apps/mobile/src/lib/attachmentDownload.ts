@@ -354,3 +354,23 @@ export async function shareGeneratedAttachment(input: {
     cached.preview.dispose();
   }
 }
+
+/** Copies the attachment into the shared Downloads folder and returns the name it was saved under. */
+export async function saveAttachmentToDownloads(input: {
+  readonly uri: string;
+  readonly attachment: AttachmentFileMetadata;
+  readonly signal: AbortSignal;
+}): Promise<string | null> {
+  const file = /^(file|content):/i.test(input.uri)
+    ? { uri: input.uri, dispose: () => {} }
+    : await downloadAttachmentForPreview({ ...input, url: input.uri });
+  if (file === null || input.signal.aborted) return null;
+  try {
+    const { saveToDownloads } = await import("./saveToMediaLibrary");
+    return await saveToDownloads(file.uri, input.attachment.mimeType, input.attachment.name);
+  } catch (cause) {
+    throw new Error((await getMessages())(msg("Could not save the file to Downloads.")), { cause });
+  } finally {
+    file.dispose();
+  }
+}

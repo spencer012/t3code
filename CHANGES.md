@@ -490,3 +490,21 @@ custom build no longer needs a manual download and installer run.
 - The Windows PC trusts the mirror's certificate itself; the app adds no trust.
 - When upstream changes desktop feed resolution, keep custom versions on the mirror
   feed and off GitHub.
+
+## Download attachments to the Android Downloads folder
+
+Requested on 2026-12-17. On Android 10 and later, the mobile attachment viewer's
+**File actions** menu and the PDF viewer header have a **Download** action. It
+copies the file into the shared Downloads folder through MediaStore and shows a
+toast with the saved name. The share sheet had no save-to-device target, and an
+agent-made HTML page saved to Drive opened as source.
+
+- Any file type works. The native `saveToDownloads` in `t3-native-controls` shares
+  its MediaStore insert with `saveToMediaLibrary`, and MediaStore renames a
+  duplicate. Images and videos keep **Save image** and **Save video** to the gallery
+  instead.
+- It needs no storage permission, so Android 9 and older keep the share sheet only.
+- iOS gets no action: its share sheet already offers **Save to Files**.
+- The ZIP archive view still offers only its share button.
+- When upstream reworks the attachment viewer, `useMediaActions` or the native
+  controls module, keep a one-tap Download beside **Save or share** on Android.

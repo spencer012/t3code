@@ -28,3 +28,17 @@ export function saveToMediaLibrary(uri: string, mimeType: string, name: string):
     saveToMediaLibrary(uri: string, mimeType: string, name: string): Promise<void>;
   }>("T3NativeControls").saveToMediaLibrary(uri, baseMimeType(mimeType), name);
 }
+
+/** Android 9 and older need a storage permission for Downloads; iOS saves to Files from the share sheet. */
+export const canSaveToDownloads = Platform.OS === "android" && Platform.Version >= 29;
+
+/** Copies a local file into Android's Downloads folder and returns the name MediaStore gave it. */
+export function saveToDownloads(uri: string, mimeType: string, name: string): Promise<string> {
+  return requireNativeModule<{
+    saveToDownloads(uri: string, mimeType: string, name: string): Promise<string>;
+  }>("T3NativeControls").saveToDownloads(
+    uri,
+    baseMimeType(mimeType) || "application/octet-stream",
+    name,
+  );
+}
