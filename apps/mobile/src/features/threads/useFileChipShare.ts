@@ -15,7 +15,11 @@ import {
   downloadAndShareAttachment,
   downloadAttachmentForPreview,
 } from "../../lib/attachmentDownload";
-import { mediaLibraryKind, saveToMediaLibrary } from "../../lib/saveToMediaLibrary";
+import {
+  mediaLibraryKind,
+  saveToDownloads,
+  saveToMediaLibrary,
+} from "../../lib/saveToMediaLibrary";
 import { assetEnvironment } from "../../state/assets";
 import { usePreparedConnection } from "../../state/session";
 import { useAtomQueryRunner } from "../../state/use-atom-query-runner";
@@ -39,7 +43,7 @@ export function useFileChipShare(
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- aborts the in-flight file share download when the component unmounts
   useEffect(() => () => requestRef.current?.abort(), []);
 
-  return (target: FileChipTarget, mode: "share" | "save-to-library" = "share") => {
+  return (target: FileChipTarget, mode: "share" | "save-to-library" | "download" = "share") => {
     const source = fileChipShareSource(target, threadId);
     if (!source || requestRef.current) return;
     const libraryKind = mode === "save-to-library" ? mediaLibraryKind(source.mimeType) : null;
@@ -56,6 +60,24 @@ export function useFileChipShare(
       const url =
         result._tag === "Success" ? resolveAssetUrl(httpBaseUrl, result.value.relativeUrl) : null;
       if (url === null) throw new Error(gt`The file could not be loaded. Reconnect and try again.`);
+      if (mode === "download") {
+        const file = await downloadAttachmentForPreview({
+          url,
+          attachment: source,
+          signal: request.signal,
+        });
+        if (!file) return;
+        const saved = request.signal.aborted
+          ? null
+          : await settlePromise(() => saveToDownloads(file.uri, source.mimeType, source.name));
+        file.dispose();
+        if (saved === null) return;
+        if (AsyncResult.isFailure(saved)) throw squashAtomCommandFailure(saved);
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        const name = saved.value;
+        ToastAndroid.show(gt`Saved to Downloads as ${{ name }}`, ToastAndroid.LONG);
+        return;
+      }
       if (mode === "save-to-library") {
         const file = await downloadAttachmentForPreview({
           url,
@@ -89,11 +111,13 @@ export function useFileChipShare(
       .catch((error: unknown) => {
         if (!request.signal.aborted) {
           Dialog.alert(
-            mode === "save-to-library"
-              ? libraryKind === "video"
-                ? gt`Could not save video`
-                : gt`Could not save image`
-              : gt`Could not share file`,
+            mode === "download"
+              ? gt`Could not save file`
+              : mode === "save-to-library"
+                ? libraryKind === "video"
+                  ? gt`Could not save video`
+                  : gt`Could not save image`
+                : gt`Could not share file`,
             errorDisplayMessage(error, m) ?? gt`Try again.`,
           );
         }

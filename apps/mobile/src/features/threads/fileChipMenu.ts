@@ -75,6 +75,7 @@ export function fileChipMenu(
   target: FileChipTarget,
   resolve: MessageResolver = mSource,
   resolveLibraryKind?: (mimeType: string) => "image" | "video" | null,
+  canDownload = false,
 ): MarkdownFileContextMenu {
   const metadata = fileChipMetadata(target);
   const libraryKind = metadata ? (resolveLibraryKind?.(metadata.mimeType) ?? null) : null;
@@ -92,6 +93,16 @@ export function fileChipMenu(
               id: "save-to-library",
               title:
                 libraryKind === "video" ? resolve(msg("Save video")) : resolve(msg("Save image")),
+            },
+          ]
+        : []),
+      ...(metadata && libraryKind === null && canDownload
+        ? [
+            {
+              id: "download",
+              title: resolve(
+                msg({ context: "verb, saves the file to the Downloads folder" })`Download`,
+              ),
             },
           ]
         : []),

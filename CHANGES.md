@@ -493,8 +493,9 @@ custom build no longer needs a manual download and installer run.
 
 ## Download attachments to the Android Downloads folder
 
-Requested on 2026-12-17. On Android 10 and later, the mobile attachment viewer's
-**File actions** menu and the PDF viewer header have a **Download** action. It
+Requested on 2026-12-17. On Android 10 and later, **Download** sits beside **Save
+or share** in the attachment viewer's **File actions** menu, the thread file
+viewer's menu, the long-press menu on a file link, and the PDF viewer header. It
 copies the file into the shared Downloads folder through MediaStore and shows a
 toast with the saved name. The share sheet had no save-to-device target, and an
 agent-made HTML page saved to Drive opened as source.
@@ -506,8 +507,12 @@ agent-made HTML page saved to Drive opened as source.
 - It needs no storage permission, so Android 9 and older keep the share sheet only.
 - iOS gets no action: its share sheet already offers **Save to Files**.
 - The ZIP archive view still offers only its share button.
-- When upstream reworks the attachment viewer, `useMediaActions` or the native
-  controls module, keep a one-tap Download beside **Save or share** on Android.
+- The thread file viewer offers Download and **Save or share** for every file
+  type. Files other than images and videos use the `attachment` disposition,
+  which the server serves whatever the extension.
+- When upstream reworks the attachment viewer, the thread file viewer, file-link
+  menus (`fileChipMenu`), `useMediaActions` or the native controls module, keep a
+  one-tap Download beside **Save or share** on Android.
 
 ## Node 26.15.1 pin until upstream bumps it
 
