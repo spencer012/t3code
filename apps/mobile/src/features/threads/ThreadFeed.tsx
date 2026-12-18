@@ -435,7 +435,7 @@ import {
 } from "@t3tools/client-runtime/state/thread-checkpoints";
 import { getReviewSectionIdForCheckpoint } from "../review/reviewModel";
 import { setReviewSelectedSectionIdForThread } from "../review/reviewState";
-import { mediaLibraryKind } from "../../lib/saveToMediaLibrary";
+import { canSaveToDownloads, mediaLibraryKind } from "../../lib/saveToMediaLibrary";
 import { useFileChipShare } from "./useFileChipShare";
 import { useOpenLinkedThread } from "./useOpenLinkedThread";
 import { useOpenThreadLink } from "./useOpenThreadLink";
@@ -4320,6 +4320,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
             m,
             mediaLibraryKind,
             latestTurnChangingFile(target, diffThreadRef(reply), checkpoints) !== null,
+            canSaveToDownloads,
           )
         : undefined;
     },
@@ -4414,6 +4415,9 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
           return;
         case "save-to-library":
           shareFileChip(target, "save-to-library");
+          return;
+        case "download":
+          shareFileChip(target, "download");
           return;
         case "save":
           shareFileChip(target);
