@@ -77,6 +77,7 @@ export function fileChipMenu(
   resolveLibraryKind?: (mimeType: string) => "image" | "video" | null,
   /** Whether a turn of the thread changed the file, so its diff can open at it. */
   canOpenInDiff = false,
+  canDownload = false,
 ): MarkdownFileContextMenu {
   const metadata = fileChipMetadata(target);
   const libraryKind = metadata ? (resolveLibraryKind?.(metadata.mimeType) ?? null) : null;
@@ -95,6 +96,16 @@ export function fileChipMenu(
               id: "save-to-library",
               title:
                 libraryKind === "video" ? resolve(msg("Save video")) : resolve(msg("Save image")),
+            },
+          ]
+        : []),
+      ...(metadata && libraryKind === null && canDownload
+        ? [
+            {
+              id: "download",
+              title: resolve(
+                msg({ context: "verb, saves the file to the Downloads folder" })`Download`,
+              ),
             },
           ]
         : []),

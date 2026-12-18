@@ -29,6 +29,7 @@ import { videoMimeType } from "@t3tools/shared/video";
 import {
   filePreviewKind,
   isWorkspaceBrowserPreviewPath,
+  hostPreviewMimeTypeFromExtension,
   isWorkspaceImagePreviewPath,
   mediaMimeTypeFromExtension,
 } from "@t3tools/shared/filePreview";
@@ -854,6 +855,27 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
         }
       : undefined;
   const mediaActions = useMediaActions(mediaSource);
+  // Any other file can still be saved or shared; the attachment disposition serves every type.
+  const fileSource: MediaActionsSource | undefined =
+    mediaSource === undefined &&
+    environmentId !== null &&
+    relativePath !== null &&
+    cwd !== null &&
+    targetPath !== null &&
+    metadata.data?.kind === "file"
+      ? {
+          name: basename(relativePath),
+          mimeType:
+            hostPreviewMimeTypeFromExtension(relativePath.slice(relativePath.lastIndexOf("."))) ??
+            "application/octet-stream",
+          environmentId,
+          resource:
+            threadId === null
+              ? { _tag: "draft-workspace-file", cwd, path: relativePath, disposition: "attachment" }
+              : { _tag: "media-file", threadId, path: targetPath, disposition: "attachment" },
+        }
+      : undefined;
+  const fileActions = useMediaActions(fileSource);
   const videoSource: MediaVideoPreviewSource | null =
     environmentId !== null &&
     relativePath !== null &&
@@ -1065,6 +1087,16 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
                   ),
                 ),
             } as const,
+            ...fileActions.actions.map((action) => ({
+              id: action.id,
+              title: action.title,
+              icon:
+                action.id === "download"
+                  ? ("arrow.down.circle" as const)
+                  : ("square.and.arrow.up" as const),
+              inline: false,
+              onPress: action.run,
+            })),
           ]),
       fileContents !== null
         ? ({
