@@ -108,7 +108,7 @@ import {
   type ServerConfig as ClientServerConfig,
   type ServerConfigStreamEvent,
   type ServerDirectEndpoint,
-  type ServerTelemetryStatus,
+  TelemetryLockedError,
   type ServerUpdateRefusal,
   type ServerLifecycleStreamEvent,
   type ServerProvider,
@@ -120,7 +120,6 @@ import {
   usageLimitSourceCheckStamps,
 } from "@t3tools/contracts/server";
 import {
-  CLIENT_LABS_SETTING_KEYS,
   SERVER_SETTINGS_DEFAULTS_DIGEST,
   diffServerSettingsWire,
   encodeSparseServerSettings,
@@ -155,7 +154,6 @@ import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Base64 from "effect/encoding/Base64";
 import * as Effect from "effect/Effect";
-import * as Equal from "effect/Equal";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -2237,16 +2235,6 @@ export const layerServerConfigWsRpc = (options: {
       const config = yield* ServerConfig.ServerConfig;
       const serverSettings = yield* ServerSettings.ServerSettingsService;
       const hostEnvironment = yield* HostProcess.Environment;
-      const analytics = yield* AnalyticsService.AnalyticsService;
-      // Relay tracing has additional OTel switches that the client cannot read.
-      const telemetryObservability = (telemetry: ServerTelemetryStatus) => ({
-        telemetry,
-        relayTracingAllowed: RelayTracing.allowedFor(
-          hostEnvironment,
-          serverSettings.managedPolicy,
-          telemetry.configuredTier,
-        ),
-      });
       const secretResolver = yield* SecretResolver.SecretResolver;
       const projectService = yield* ProjectService.ProjectService;
       const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;
@@ -2393,7 +2381,10 @@ export const layerServerConfigWsRpc = (options: {
                 }
               : {}),
             otlpLogsEnabled: config.otlpLogsUrl !== undefined,
-            ...telemetryObservability(yield* analytics.status),
+            relayTracingAllowed: RelayTracing.allowedFor(
+              hostEnvironment,
+              serverSettings.managedPolicy,
+            ),
           },
           settings,
           ...(serverSettings.managedPolicy === undefined
@@ -2438,7 +2429,9 @@ export const layerServerConfigWsRpc = (options: {
           Effect.map(serverSettings.getSettings, (settings) =>
             ServerSettings.redactServerSettingsForClient(settings, settingsClient),
           ),
-        [WS_METHODS.serverSetTelemetryTier]: (input) => analytics.setTier(input),
+        // Custom fork: nothing reports to the T3 Code makers, so there is no level to raise.
+        [WS_METHODS.serverSetTelemetryTier]: () =>
+          Effect.fail(new TelemetryLockedError({ lockedBy: "environment", effectiveTier: "off" })),
         [WS_METHODS.serverUpdateSettings]:
           /* Request instrumentation already owns the span; keep this helper in that context. */
           Effect.fnUntraced(function* ({
@@ -2737,35 +2730,8 @@ export const layerServerConfigWsRpc = (options: {
                       })),
                     )
                   : Stream.empty;
-              // A telemetry status change rides on a settings push, so every client version
-              // reads it. The stream starts with the current status, compared with the snapshot
-              // above: a change between the two, such as a shell that answered, is not lost.
-              const snapshotObservability = telemetryObservability(
-                serverConfig.observability.telemetry,
-              );
-              // Seeded from the snapshot this subscription sent first, so it always has a value.
-              const lastSettings = yield* Ref.make(serverConfig.settings);
-              const telemetryUpdates = analytics.statusChanges.pipe(
-                Stream.map(telemetryObservability),
-                Stream.dropWhile((extra) => Equal.equals(extra, snapshotObservability)),
-                // A status change still reaches the client when the settings read fails: it goes
-                // out with the last settings this subscription saw.
-                Stream.mapEffect((extra) =>
-                  serverSettings.getSettings.pipe(
-                    Effect.tap((settings) => Ref.set(lastSettings, settings)),
-                    Effect.catch(() => Ref.get(lastSettings)),
-                    Effect.map((settings) => ({ settings, extra })),
-                  ),
-                ),
-              );
-              const settingsUpdates = Stream.merge(
-                settingsChanges.pipe(
-                  Stream.tap((settings) => Ref.set(lastSettings, settings)),
-                  Stream.map((settings) => ({ settings, extra: {} })),
-                ),
-                telemetryUpdates,
-              ).pipe(
-                Stream.map(({ settings, extra }) => ({
+              const settingsUpdates = settingsChanges.pipe(
+                Stream.map((settings) => ({
                   version: 1 as const,
                   type: "settingsUpdated" as const,
                   payload: {
@@ -2773,7 +2739,6 @@ export const layerServerConfigWsRpc = (options: {
                       settings,
                       settingsClient,
                     ),
-                    ...extra,
                   },
                 })),
               );
@@ -2856,7 +2821,6 @@ export const layerServerConfigWsRpc = (options: {
 export const layerServerLifecycleAndTelemetryWsRpc = (currentSessionId: AuthSessionId) =>
   ServerLifecycleAndTelemetryWsRpcGroup.toLayer(
     Effect.gen(function* () {
-      const analytics = yield* AnalyticsService.AnalyticsService;
       const lifecycleEvents = yield* ServerLifecycleEvents.ServerLifecycleEvents;
       const backgroundPolicy = yield* BackgroundPolicy.BackgroundPolicy;
       const resourceTelemetry = yield* ResourceTelemetry.ResourceTelemetry;
@@ -2867,7 +2831,8 @@ export const layerServerLifecycleAndTelemetryWsRpc = (currentSessionId: AuthSess
         backgroundPolicy.removeRpcClient(currentSessionId, rpcClientId),
       );
       return ServerLifecycleAndTelemetryWsRpcGroup.of({
-        [WS_METHODS.serverReportClientError]: (input) => analytics.recordError(input),
+        // Custom fork: client error reports are never collected or sent on.
+        [WS_METHODS.serverReportClientError]: () => Effect.succeed(false),
         [WS_METHODS.serverProbe]: (_input) =>
           Effect.map(DateTime.now, (now) => ({ serverTime: DateTime.formatIso(now) })),
         [WS_METHODS.serverGetResourceTelemetryHistory]: (input) =>

@@ -1575,7 +1575,7 @@ function OpenCommandPaletteDialog(props: {
             activeThread: activeThread ?? undefined,
             defaultProjectRef,
             handleNewThread: (ref, options) =>
-          handleNewThread(readNewThreadProjectRef(ref), options),
+              handleNewThread(readNewThreadProjectRef(ref), options),
           });
         },
       });

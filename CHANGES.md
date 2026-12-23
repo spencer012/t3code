@@ -256,7 +256,7 @@ upstream main at `1ebd217d0d`. This branch includes the private release channel,
 saved-connection request cards with JSON results and optional waiting, provider
 quota reads, custom branding, and the SFW build wrappers.
 Use this branch for future custom releases instead of developing each feature on
-separate long-lived branches. The release version is `0.1.16-custom.4`.
+separate long-lived branches. The release version is `0.1.17-custom.1`.
 
 ## Continuous usage-limit recovery removed
 
@@ -365,6 +365,13 @@ telemetry.
   tracking, guest-share events, and the `layerWsRpc` client analytics props) is gone.
   When upstream adds a new `analytics.record`, feature-usage tap, or anything else that
   needs `AnalyticsService`, drop the call instead of restoring the service.
+- **Telemetry levels are deleted too.** Upstream's Off / Minimal / Full choice, its
+  settings section and onboarding notice, health telemetry, tool counts, and automatic
+  defect and client error reports are gone. The wire contract stays, so other clients
+  still connect: the server refuses `server.setTelemetryTier` as locked, answers
+  `server.reportClientError` with `false`, and does not advertise the `telemetryTiers`
+  capability. `getClientTelemetryTier()` is always `"off"`. Defects are only logged
+  locally. In `ProviderEventIngestor`, `decodedEvents` is functional and stays.
 - **Agent feedback is local only.** The `t3_feedback` tool, `t3 feedback`, the approval
   card, and the setting stay. `FeedbackStore` saves each report in `agent_feedback` and
   never hands it on; `sent` there means saved and not an unprompted repeat of the
@@ -381,8 +388,8 @@ telemetry.
 - **Mobile crash reports and startup timings stay on the device.** Expo Observe
   always points at `https://observe.invalid` and `crashReportingAvailable` is `false`,
   which also hides the setting.
-- **Clients send no analytics in their connection URL.** `readClientOwnerParams`
-  returns nothing and `appendClientConnectionParams` adds nothing, so no account or
+- **Clients send no analytics in their connection URL.** `appendClientAnalyticsParams`
+  adds nothing, so no account or
   device hashes, surface, OS, or device model reach any server, including upstream ones.
 
 ## T3 cloud entry points disabled
@@ -448,7 +455,9 @@ computer.
 - `createNewThreadHandler` moves the new thread to the default machine's checkout
   when called with `projectDefaultEnvironment: true`. The entry points that start a
   thread "in this project" pass it (sidebar, shortcuts, command palette, the draft
-  project picker, the index route); callers that mean one exact checkout (pull
+  project picker, the index route); wrappers in between pass their `options` through.
+  A chosen default machine wins over upstream's fallback to a machine with a ready
+  provider. Callers that mean one exact checkout (pull
   requests, links, Add to another machine, thread actions) do not. Give a new
   upstream entry point of the first kind the same option.
 - The command palette passes the setting to `buildSidebarProjectPickerEntries`, so its
@@ -513,17 +522,3 @@ agent-made HTML page saved to Drive opened as source.
 - When upstream reworks the attachment viewer, the thread file viewer, file-link
   menus (`fileChipMenu`), `useMediaActions` or the native controls module, keep a
   one-tap Download beside **Save or share** on Android.
-
-## Node 26.15.1 pin until upstream bumps it
-
-Requested on 2026-12-17. Root `package.json` pins `engines.node` to `26.15.1`, the
-first Node 26 release with the fix for CVE-2026-143945 (a V8 use-after-free in
-`JSON.parse`). Upstream still pins 26.14.0, and its bump is the open
-pingdotgg/t3code#52053. Everything else (the server's single-executable build, CI,
-`scripts/build-custom-on-linux.sh` and Vite+'s runtime selection) reads that field.
-
-- Before publishing a custom build, check that the Linux server binary embeds the
-  fixed Node: `LC_ALL=C grep -aoE 'node-v[0-9]+\.[0-9]+\.[0-9]+\.tar'
-  apps/server/dist-exe/t3 | head -1` must print `node-v26.15.1.tar` or later.
-- When upstream ships 26.15.1 or later, take upstream's value on rebase and
-  delete this section. Never let a conflict lower the version.

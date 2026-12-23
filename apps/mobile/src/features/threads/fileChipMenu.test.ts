@@ -44,8 +44,10 @@ describe("file chip downloads", () => {
     const page = resolveFileChipTarget("/repo/la-trip-guide.html", "/repo")!;
     const video = resolveFileChipTarget("/repo/clip.mp4", "/repo")!;
     const ids = (menu: ReturnType<typeof fileChipMenu>) => menu.actions.map(({ id }) => id);
-    expect(ids(fileChipMenu(page, undefined, () => null, true))).toContain("download");
+    expect(ids(fileChipMenu(page, undefined, () => null, false, true))).toContain("download");
     expect(ids(fileChipMenu(page, undefined, () => null))).not.toContain("download");
-    expect(ids(fileChipMenu(video, undefined, () => "video", true))).not.toContain("download");
+    expect(ids(fileChipMenu(video, undefined, () => "video", false, true))).not.toContain(
+      "download",
+    );
   });
 });
