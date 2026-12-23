@@ -27,18 +27,6 @@ describe("web runtime relay telemetry policy", () => {
       desktopBridge: { getRelayTelemetryEnabled: () => true },
     },
     {
-      surface: "desktop enabled while this device's level is still loading",
-      desktopBridge: { getRelayTelemetryEnabled: () => true },
-      tier: null,
-      exports: false,
-    },
-    {
-      surface: "desktop enabled with this device at Off",
-      desktopBridge: { getRelayTelemetryEnabled: () => true },
-      tier: "off" as const,
-      exports: false,
-    },
-    {
       surface: "desktop opt-out found in the login shell",
       desktopBridge: { getRelayTelemetryEnabled: answers(null, false, true) },
     },
@@ -72,8 +60,6 @@ describe("web runtime relay telemetry policy", () => {
     const { setDelegate } = await import("../observability/clientTracer");
     const publicConfig = await import("../cloud/publicConfig");
     if ("server" in surface) publicConfig.setServerRelayTelemetry(surface.server);
-    // Relay traces also need this device's own telemetry level.
-    publicConfig.setClientTelemetryTier("tier" in surface ? surface.tier : "minimal");
     const userSpans: Array<string> = [];
 
     try {

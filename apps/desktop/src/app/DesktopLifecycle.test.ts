@@ -372,7 +372,7 @@ describe("DesktopLifecycle", () => {
         yield* Effect.scoped(
           Effect.gen(function* () {
             const lifecycle = yield* DesktopLifecycle.DesktopLifecycle;
-            yield* lifecycle.register;
+            yield* lifecycle.register(Effect.succeed(false));
           }),
         ).pipe(Effect.provide(layer));
 

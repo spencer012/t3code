@@ -1426,9 +1426,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       }),
     });
     const target = entry?.targetProject ?? group;
-    void handleNewThread(readNewThreadProjectRef(scopeProjectRef(target.environmentId, target.id)), {
-      projectDefaultEnvironment: true,
-    });
+    void handleNewThread(
+      readNewThreadProjectRef(scopeProjectRef(target.environmentId, target.id)),
+      {
+        projectDefaultEnvironment: true,
+      },
+    );
   });
   const handleProjectFolderContextMenu = useStableCallback(
     (
@@ -3774,8 +3777,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         activeDraftThread: newThreadContext.activeDraftThread,
         activeThread: newThreadContext.activeThread ?? undefined,
         defaultProjectRef: newThreadContext.defaultProjectRef,
-        handleNewThread: (ref, options) =>
-          handleNewThread(readNewThreadProjectRef(ref), options),
+        handleNewThread: (ref, options) => handleNewThread(readNewThreadProjectRef(ref), options),
       }).then((started) => {
         if (!started) openCommandPalette({ open: "new-thread-in" });
       });
