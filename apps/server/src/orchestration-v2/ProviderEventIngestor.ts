@@ -22,7 +22,6 @@ import {
   ThreadId,
 } from "@t3tools/contracts";
 import * as Context from "effect/Context";
-import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -296,6 +295,8 @@ export const layer: Layer.Layer<
     const instances = yield* ProviderInstanceRegistry.ProviderInstanceRegistry;
     const usageLimitResets = yield* UsageLimitResetFallback;
     const scope = yield* Effect.scope;
+    // Events built here pass the domain schema; events assembled elsewhere (rewind retirements) do not.
+    const decodedEvents = new WeakSet<OrchestrationV2DomainEvent>();
 
     const makeDomainEvent =
       /* This helper runs for individual orchestration events; the enclosing operation owns the span. */
@@ -751,38 +752,7 @@ export const layer: Layer.Layer<
                   nodeId: input.event.message.nodeId,
                 }),
               ];
-            case "turn_item.updated": {
-              const { type, providerTurnId } = input.event.turnItem;
-              const outputKey = `${input.providerInstanceId}:${providerTurnId}`;
-              // A late update of a turn already reported must not start its entries again.
-              const open = providerTurnId != null && !completedTurnAnalytics.has(outputKey);
-              if (
-                open &&
-                (type === "assistant_message" ||
-                  type === "reasoning" ||
-                  type === "proposed_plan") &&
-                !firstOutputAt.has(outputKey)
-              ) {
-                firstOutputAt.set(outputKey, yield* Clock.currentTimeMillis);
-                if (firstOutputAt.size > 4096) {
-                  firstOutputAt.delete(firstOutputAt.keys().next().value!);
-                }
-              }
-              if (open && Object.hasOwn(TOOL_COUNT_FIELDS, type)) {
-                const items = toolItems.get(outputKey) ?? new Map<string, CountedTool>();
-                const { turnItem } = input.event;
-                // Each update of an item arrives here, so the count is by item id, up to a cap.
-                if (items.size < MAX_COUNTED_TOOL_ITEMS || items.has(turnItem.id)) {
-                  items.set(turnItem.id, {
-                    field: TOOL_COUNT_FIELDS[type as keyof typeof TOOL_COUNT_FIELDS],
-                    ...(turnItem.type === "dynamic_tool"
-                      ? { name: toolNameKey(turnItem.toolName) }
-                      : {}),
-                  });
-                }
-                toolItems.set(outputKey, items);
-                if (toolItems.size > 4096) toolItems.delete(toolItems.keys().next().value!);
-              }
+            case "turn_item.updated":
               return [
                 yield* makeDomainEvent(input, {
                   type: "turn-item.updated",
@@ -796,7 +766,6 @@ export const layer: Layer.Layer<
                   nodeId: input.event.turnItem.nodeId,
                 }),
               ];
-            }
             case "runtime_request.updated":
               return [
                 yield* makeDomainEvent(input, {

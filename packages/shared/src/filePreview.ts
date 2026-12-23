@@ -81,7 +81,7 @@ export function filePreviewKind(
   }
   const binary = binaryPreviewKind(file);
   if (binary) return binary;
-  if (richDocuments && modelPreviewFormat(file)) return "model";
+  if (modelPreviewFormat(file)) return richDocuments ? "model" : "unsupported";
   if (mime === "application/pdf") return "pdf";
   if (mime === "text/html") return "html";
   if (mime === "text/markdown" || mime === "text/x-markdown") return "markdown";
