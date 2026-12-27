@@ -575,6 +575,13 @@ export interface OrchestratorV2Shape {
     taskId?: NodeId,
     onPendingContinuation?: (run: OrchestrationV2Run) => void,
   ) => Effect.Effect<boolean, OrchestratorProjectionError>;
+  /** The limited run usage-limit recovery will resume by itself and when; null when it will not. */
+  readonly pendingLimitResume: (
+    threadId: ThreadId,
+  ) => Effect.Effect<
+    { readonly runId: RunId; readonly resumesAt: string } | null,
+    OrchestratorProjectionError
+  >;
   readonly interruptRunFollowingRestart: (
     command: Extract<OrchestrationV2Command, { readonly type: "run.interrupt" }>,
   ) => Effect.Effect<
@@ -16562,6 +16569,50 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     } as const;
   });
 
+  /**
+   * The limited run that usage-limit recovery will resume by itself and when, or null when it will
+   * not. Counts a resume the recovery worker has yet to arm.
+   */
+  const pendingLimitResume = Effect.fn("Orchestrator.pendingLimitResume")(function* (
+    threadId: ThreadId,
+  ) {
+    const settings = yield* serverSettings.getSettings.pipe(Effect.orDie);
+    const now = yield* DateTime.now;
+    const [thread] = yield* projectionStore.getLimitRecoveryCandidates({
+      threadId,
+      now,
+      autoResume: settings.autoResumeLimitedThreads,
+      snooze: settings.snoozeLimitedThreads,
+      includePendingResumes: true,
+    });
+    if (thread === undefined) return null;
+    const recovery = thread.limitRecovery;
+    if (
+      recovery?.autoResume &&
+      recovery.runId === thread.latestRunId &&
+      recovery.resetAt === thread.usageLimitResetAt
+    ) {
+      // A snooze that outlasts the reset delays the resume.
+      const resumesAt =
+        thread.snoozedUntil != null &&
+        DateTime.toEpochMillis(thread.snoozedUntil) > Date.parse(recovery.resetAt)
+          ? DateTime.formatIso(thread.snoozedUntil)
+          : recovery.resetAt;
+      return { runId: recovery.runId, resumesAt };
+    }
+    const arm = limitRecoveryCommand(
+      thread,
+      settings.autoResumeLimitedThreads,
+      DateTime.toEpochMillis(now),
+      settings.snoozeLimitedThreads,
+    );
+    return arm?.type === "thread.metadata.update" &&
+      arm.limitRecovery?.autoResume &&
+      !(yield* projectionStore.hasRunInterruptRequest(threadId, arm.limitRecovery.runId))
+      ? { runId: arm.limitRecovery.runId, resumesAt: arm.limitRecovery.resetAt }
+      : null;
+  });
+
   /** Late tool calls and restart continuations must not outlive Stop. */
   const stopReachedRun = (
     command: OrchestrationV2ServerCommand,
@@ -19920,36 +19971,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           });
           if (latestRootProviderFailure(latest, turnItems)?.class === "usage_limit") {
             // Arming and settlement share this lock, including commits at the snapshot's timestamp.
-            const settings = yield* serverSettings.getSettings.pipe(Effect.orDie);
-            const now = yield* DateTime.now;
-            const recoveries = yield* projectionStore
-              .getLimitRecoveryCandidates({
-                threadId: thread.id,
-                now,
-                autoResume: settings.autoResumeLimitedThreads,
-                snooze: settings.snoozeLimitedThreads,
-                includePendingResumes: true,
-              })
-              .pipe(mapDispatchError(command));
-            const recovery = recoveries[0];
-            const arm =
-              recovery &&
-              limitRecoveryCommand(
-                recovery,
-                settings.autoResumeLimitedThreads,
-                DateTime.toEpochMillis(now),
-                settings.snoozeLimitedThreads,
-              );
-            const armed =
-              recovery?.limitRecovery?.autoResume &&
-              recovery.limitRecovery.runId === recovery.latestRunId &&
-              recovery.limitRecovery.resetAt === recovery.usageLimitResetAt;
-            if (
-              armed ||
-              (arm?.type === "thread.metadata.update" &&
-                arm.limitRecovery?.autoResume &&
-                !(yield* stopReachedRun(command, thread.id, arm.limitRecovery.runId)))
-            ) {
+            if ((yield* pendingLimitResume(thread.id).pipe(mapDispatchError(command))) !== null) {
               return yield* new OrchestratorDispatchError({
                 commandId: command.commandId,
                 commandType: command.type,
@@ -22017,6 +22039,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     recoverDelegatedTask,
     cancelDelegatedTask,
     delegatedTaskResultPending,
+    pendingLimitResume: Effect.fn("OrchestratorV2.pendingLimitResume")(function (threadId) {
+      return pendingLimitResume(threadId).pipe(
+        Effect.mapError((cause) => new OrchestratorProjectionError({ threadId, cause })),
+      );
+    }),
     interruptRunFollowingRestart,
     recoveredQuestionPending: Effect.fn("OrchestratorV2.recoveredQuestionPending")(
       function (threadId, run, pendingRuntimeRequests) {

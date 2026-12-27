@@ -9,6 +9,10 @@ const PROCESS_TERMINATE = 0x0001;
 const PROCESS_SET_QUOTA = 0x0100;
 const PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
 const TH32CS_SNAPPROCESS = 0x2;
+// JOBOBJECT_EXTENDED_LIMIT_INFORMATION on 64-bit Windows, with LimitFlags at 16.
+const JOB_OBJECT_EXTENDED_LIMIT_INFORMATION = 9;
+const EXTENDED_LIMIT_INFORMATION_SIZE = 144;
+const JOB_OBJECT_LIMIT_BREAKAWAY_OK = 0x800;
 // PROCESSENTRY32W on 64-bit Windows: th32ProcessID at 8, th32ParentProcessID at 32.
 const PROCESS_ENTRY_SIZE = 568;
 
@@ -92,6 +96,24 @@ const parentByPid = () => {
   }
 };
 
+/**
+ * Lets a process that asks for it (CREATE_BREAKAWAY_FROM_JOB) start outside the job. Without this,
+ * Windows refuses such a launch with "Access is denied", so an agent could not start a program
+ * meant to outlive its session. Anything that does not ask stays in the job.
+ */
+const allowBreakaway = (job: bigint) => {
+  const { DataType, load } = loadFfi();
+  const limits = Buffer.alloc(EXTENDED_LIMIT_INFORMATION_SIZE);
+  limits.writeUInt32LE(JOB_OBJECT_LIMIT_BREAKAWAY_OK, 16);
+  load({
+    library: KERNEL32,
+    funcName: "SetInformationJobObject",
+    retType: DataType.I32,
+    paramsType: [DataType.BigInt, DataType.U32, DataType.U8Array, DataType.U32],
+    paramsValue: [job, JOB_OBJECT_EXTENDED_LIMIT_INFORMATION, limits, limits.length],
+  });
+};
+
 const assign = (job: bigint, process: bigint) =>
   call("AssignProcessToJobObject", [job, process], false) !== 0;
 
@@ -150,7 +172,8 @@ const assignDescendants = (job: bigint, rootPid: number, rootCreated: bigint) =>
 /**
  * Puts a running process and what it has started so far in a new job object. What they start
  * later joins the job and stays in it after its launching shell exits, so ending the job also
- * ends background work no tree kill reaches. Undefined when the process could not be put in a job.
+ * ends background work no tree kill reaches, except what broke away. Undefined when the process
+ * could not be put in a job.
  */
 export interface WindowsKillJob {
   readonly add: (pid: number) => boolean;
@@ -163,6 +186,7 @@ export function windowsKillJob(pid: number): WindowsKillJob | undefined {
   try {
     const job = call("CreateJobObjectW", [0n, 0n], true) as bigint;
     if (job === 0n) return undefined;
+    allowBreakaway(job);
     let ended = false;
     const add = (root: number) => {
       if (ended) return false;

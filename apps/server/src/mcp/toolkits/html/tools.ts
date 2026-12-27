@@ -18,7 +18,13 @@ import * as HtmlRender from "../../../htmlRender/HtmlRender.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 
-const Html = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(512_000));
+const HTML_MAX_CHARS = 512_000;
+const Html = Schema.String.check(
+  Schema.isMinLength(1),
+  Schema.isMaxLength(HTML_MAX_CHARS),
+).annotate({
+  description: `At most ${HTML_MAX_CHARS} characters; pass \`path\` for more.`,
+});
 
 const HtmlPath = Schema.String.annotate({
   description: "Absolute path to a full HTML document, not a fragment.",

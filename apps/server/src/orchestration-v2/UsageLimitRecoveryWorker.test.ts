@@ -404,7 +404,14 @@ describe("limitRecoveryCommand arming", () => {
           yield* Fiber.join(childFailed);
           yield* worker.drain();
           yield* sweep;
-          if (cancel === "after its limit") cancelled = yield* cancelTask;
+          const reported = yield* service.taskStatus(scope, task.id);
+          assert.equal(reported.status, "failed");
+          assert.equal(reported.resumesAt !== undefined, cancel !== "as its limit lands");
+          if (cancel === "after its limit") {
+            cancelled = yield* cancelTask;
+            const stopped = yield* service.taskStatus(scope, task.id);
+            assert.equal(stopped.resumesAt, undefined);
+          }
           if (cancel === "never") {
             const sibling = { ...delegation, commandId: CommandId.make("waiting-sibling") };
             yield* orchestrator.dispatch(sibling);
