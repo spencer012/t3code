@@ -6,11 +6,10 @@ import {
   EventId,
   MessageId,
   ProjectId,
-  ProviderDriverKind,
-  ProviderInstanceId,
   ThreadId,
-  type SavedConnectionRequestInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { SavedConnectionRequestInput } from "@t3tools/contracts/savedConnectionRequest";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -341,7 +340,7 @@ describe("SavedConnectionRequests", () => {
             commandId: CommandId.make(JSON.stringify(mode)),
             threadId,
             ...mode,
-          } as import("@t3tools/contracts").OrchestrationV2ServerCommand);
+          } as import("@t3tools/contracts/orchestrationV2").OrchestrationV2ServerCommand);
           assert.equal(
             (yield* requests.request(invocation, input).pipe(Effect.flip)).code,
             "capability_denied",

@@ -1,9 +1,9 @@
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   SAVED_CONNECTION_FAILURE_MESSAGES,
-  type EnvironmentId,
   type SavedConnectionRequestResult,
   type SavedConnectionRespondInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/savedConnectionRequest";
 import * as Effect from "effect/Effect";
 import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";

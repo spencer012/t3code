@@ -5,10 +5,12 @@ import {
   OrchestratorMcpEnvironmentTarget,
   OrchestratorMcpFailure,
 } from "@t3tools/contracts/orchestratorMcp";
-import { HostPressureLevel } from "@t3tools/contracts/resourceTelemetry";
 import {
   ProviderUsageLimitsMcpInput,
   ProviderUsageLimitsMcpResult,
+} from "@t3tools/contracts/providerUsageLimits";
+import { HostPressureLevel } from "@t3tools/contracts/resourceTelemetry";
+import {
   BackgroundActivityProfile,
   BackgroundActivityProfileSelection,
   ServerSettings,

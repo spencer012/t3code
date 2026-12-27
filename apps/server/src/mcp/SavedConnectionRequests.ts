@@ -1,21 +1,18 @@
 import * as DateTime from "effect/DateTime";
 import * as EventSink from "../orchestration-v2/EventSink.ts";
 import * as Stream from "effect/Stream";
+import { CommandId, MessageId, TurnItemId, type ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import {
-  CommandId,
-  MessageId,
   mayRequestSavedConnection,
-  TurnItemId,
-  OrchestratorMcpFailure,
   SAVED_CONNECTION_FAILURE_MESSAGES,
   SavedConnectionRequestError,
-  type OrchestrationV2TurnItem,
   type SavedConnectionRequestInput,
   type SavedConnectionRequestResult,
   type SavedConnectionRespondInput,
   type SavedConnectionRespondResult,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/savedConnectionRequest";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- Fixed-size ids avoid persisting caller-provided idempotency keys.
 import * as NodeCrypto from "node:crypto";
 import * as Clock from "effect/Clock";
