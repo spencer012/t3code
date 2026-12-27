@@ -1007,6 +1007,26 @@ it.effect("a caller cannot rewrite a scheduled task that runs above its own mode
     // Stored for when the task binds a thread; a new thread per run has no turn to steer.
     expect(upserts.at(-1)).toMatchObject({ sendMode: "auto" });
     expect(steering.structuredContent).toMatchObject({ sendMode: "queue" });
+    const supervised = yield* call("schedule_task", {
+      scheduledTaskId: "task-auto",
+      runtimeMode: "approval-required",
+    });
+    expect(supervised.structuredContent).toMatchObject({ runtimeMode: "approval-required" });
+    // Omitting it on a later edit keeps the stored mode.
+    yield* call("schedule_task", { scheduledTaskId: "task-auto", enabled: true });
+    expect(upserts.at(-1)).toMatchObject({ runtimeMode: "auto" });
+    const saved = upserts.length;
+    const raised = yield* call("schedule_task", {
+      scheduledTaskId: "task-auto",
+      runtimeMode: "full-access",
+    });
+    expect(declaredFailure(raised)).toMatchObject({ code: "runtime_mode_escalation_denied" });
+    const bound = yield* call("schedule_task", {
+      scheduledTaskId: "task-bound",
+      runtimeMode: "auto",
+    });
+    expect(declaredFailure(bound)).toMatchObject({ code: "invalid_request" });
+    expect(upserts).toHaveLength(saved);
     const incomplete = yield* call("schedule_task", { prompt: "Run nightly" });
     expect(declaredFailure(incomplete)).toMatchObject({ code: "invalid_request" });
   }).pipe(
@@ -1018,6 +1038,7 @@ it.effect("a caller cannot rewrite a scheduled task that runs above its own mode
               tasks: [
                 scheduledTask("task-full-access", "full-access"),
                 scheduledTask("task-auto", "auto"),
+                { ...scheduledTask("task-bound", "auto"), threadId: ThreadId.make("bound-thread") },
               ],
             }),
           upsert: (input) =>

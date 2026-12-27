@@ -28,6 +28,8 @@ import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
 import * as SqlClient from "effect/sql/SqlClient";
@@ -38,9 +40,11 @@ import * as McpServer from "effect/ai/McpServer";
 import * as McpToolkitSupport from "../../testkit/McpToolkitSupport.ts";
 import { makeUserSteer, turnItemUpdatedEvent } from "../../testkit/PersistenceFixtures.ts";
 import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
+import * as AssetSigner from "../assets/AssetSigner.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
+import * as ServerHttp from "../http.ts";
 import * as McpHttpServer from "../mcp/McpHttpServer.ts";
 import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
 import { idleThreadProjection, liveThreadShell } from "../mcp/McpToolAccess.testkit.ts";
@@ -482,7 +486,16 @@ const serveBox = (seen: Ref.Ref<Seen>, linkSession: Ref.Ref<string>) =>
       Layer.provide(layerBoxEnv),
       Layer.provide(FetchHttpClient.layer),
     );
+    // One signer for the tool that signs an upload URL and the route that checks it.
+    const layerUploads = Layer.succeedContext(
+      yield* Layer.mergeAll(AssetSigner.layer, DocumentText.layer).pipe(
+        Layer.provideMerge(layerBoxSecrets),
+        Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+        Layer.build,
+      ),
+    );
     const tools = Layer.mergeAll(
+      McpHttpServer.layerAttachmentToolkit,
       McpHttpServer.layerOrchestratorToolkit,
       McpHttpServer.layerProjectRegistration,
       McpHttpServer.layerThreadToolkit,
@@ -494,9 +507,12 @@ const serveBox = (seen: Ref.Ref<Seen>, linkSession: Ref.Ref<string>) =>
       Layer.provide(layerNamedProjectsRoot),
       Layer.provide(layerBoxSupport),
       Layer.provide(layerBoxCore),
+      Layer.provide(layerUploads),
       Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
     );
-    return yield* servePeer(box, tools);
+    return yield* servePeer(box, tools, ServerHttp.layerAttachmentUploadRoute).pipe(
+      Effect.provide(layerUploads),
+    );
   });
 
 const mcpClient = McpSchema.McpServerClient.of({
@@ -574,6 +590,7 @@ const makeLaptop = Effect.gen(function* () {
     Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
   );
   const layerHere = Layer.mergeAll(
+    McpHttpServer.layerAttachmentToolkit.pipe(Layer.provide(AssetSigner.layer)),
     McpHttpServer.layerOrchestratorToolkit,
     McpHttpServer.layerProjectRegistration,
     McpHttpServer.layerThreadToolkit,
@@ -918,7 +935,7 @@ it.effect("keeps a forwarded wait short and its retries scoped to the caller", (
 it.effect("launches in a linked environment with the caller's modes, retry-safe", () =>
   Effect.scoped(
     Effect.gen(function* () {
-      const { a, b, seen } = yield* setupLinked("full-access");
+      const { a, seen } = yield* setupLinked("full-access");
       const codex = { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5" };
       const launch = (caller: string, args: Record<string, unknown> = {}) =>
         a.call(caller, "t3_thread_launch", {
@@ -964,16 +981,6 @@ it.effect("launches in a linked environment with the caller's modes, retry-safe"
       // An escalation past the caller's own modes is refused here.
       const escalated = yield* launch("thread:laptop-plan", { interactionMode: "default" });
       expect(failureOf(escalated)).toMatchObject({ code: "interaction_mode_escalation_denied" });
-      // A pending upload lives here, so it cannot go along.
-      yield* Ref.set(b.bearers, []);
-      const withUpload = yield* launch("thread:laptop-full", {
-        clientRequestId: "launch-2",
-        attachments: [
-          { type: "image", id: "upload-1", name: "a.png", mimeType: "image/png", sizeBytes: 1 },
-        ],
-      });
-      expect(failureOf(withUpload)).toMatchObject({ code: "invalid_request" });
-      expect(yield* Ref.get(b.bearers)).toEqual([]);
       expect((yield* Ref.get(seen)).launches).toHaveLength(2);
 
       // An outside client here has no thread to wake, so it is told how to follow the run there.
@@ -999,6 +1006,58 @@ it.effect("launches in a linked environment with the caller's modes, retry-safe"
       );
     }),
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+);
+
+it.effect("sends and launches with files uploaded to the linked environment", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const { a, seen } = yield* setupLinked("full-access");
+      const there = (name: string, args: Record<string, unknown>) =>
+        a.call("thread:laptop-full", name, { environmentId: box.environmentId, ...args });
+      const file = { type: "image", name: "a.png", mimeType: "image/png", sizeBytes: 4 };
+      const upload = Effect.fn("PeerForwardingTest.upload")(function* () {
+        const prepared = yield* there("t3_attachment_prepare_upload", { upload: file });
+        const { attachmentId, uploadUrl } = prepared.structuredContent as {
+          readonly attachmentId: string;
+          readonly uploadUrl: string;
+        };
+        const posted = yield* HttpClientRequest.post(uploadUrl).pipe(
+          HttpClientRequest.bodyUint8Array(new Uint8Array(4), file.mimeType),
+          HttpClient.execute,
+        );
+        expect(posted.status).toBeLessThan(300);
+        return { ...file, id: attachmentId };
+      });
+
+      const sent = yield* there("t3_thread_send_attachments", {
+        threadId: boxThread,
+        message: "Look at this",
+        attachments: [yield* upload()],
+      });
+      expect(sent.structuredContent).toMatchObject({ threadId: boxThread });
+      expect((yield* Ref.get(seen)).sends).toMatchObject([
+        {
+          text: "Look at this",
+          attachments: [{ name: "a.png", sizeBytes: 4 }],
+          linkedSender: { environmentId: laptop.environmentId, threadId: "thread:laptop-full" },
+        },
+      ]);
+
+      const launched = yield* there("t3_thread_launch", {
+        projectId: boxProject,
+        title: "Look there",
+        modelSelection: { instanceId: "codex", model: "gpt-5" },
+        attachments: [yield* upload()],
+      });
+      expect(launched.isError).toBe(false);
+      expect((yield* Ref.get(seen)).launches).toMatchObject([
+        { initialMessage: { attachments: [{ name: "a.png", sizeBytes: 4 }] } },
+      ]);
+
+      const { id: attachmentId } = yield* upload();
+      expect((yield* there("t3_attachment_discard", { attachmentId })).isError).toBe(false);
+    }),
+  ).pipe(Effect.provide(Layer.merge(NodeHttpServer.layerTest, FetchHttpClient.layer))),
 );
 
 it.effect("brings a repository to a linked environment, only through full access", () =>

@@ -389,6 +389,8 @@ function scheduledTaskSummary(task: ScheduledTask, mayRun: boolean): Orchestrato
     freshSession: scheduledTaskThreadMode(task) === "fresh_session",
     // A fresh-session or new-thread task always queues; the stored mode returns with `continue`.
     sendMode: scheduledTaskEffectiveSendMode(task),
+    // A bound task runs at its thread's mode, not the stored one.
+    ...(task.threadId === null ? { runtimeMode: task.runtimeMode } : {}),
     schedule: task.schedule,
     nextRunAt: task.nextRunAt,
     lastRunStatus:
@@ -2775,6 +2777,12 @@ const make = Effect.gen(function* () {
         instanceId: task.providerInstanceId,
         model: task.model,
       };
+    const limitResume =
+      status === "failed"
+        ? yield* threadManagement
+            .pendingLimitResume(task.childThreadId)
+            .pipe(Effect.mapError(threadManagementFailure))
+        : null;
     const result = {
       taskId: task.id,
       childThreadId: task.childThreadId,
@@ -2815,6 +2823,9 @@ const make = Effect.gen(function* () {
           ? null
           : pendingTaskApproval(childControls, task.id, childRun),
       waitTimedOut,
+      ...(limitResume !== null && limitResume.runId === (taskResultRun ?? childRun)?.id
+        ? { resumesAt: limitResume.resumesAt }
+        : {}),
     } satisfies OrchestratorMcpDelegateTaskResult;
     const response: OrchestratorMcpDelegateTaskResult =
       endsTaskWait(result) ||
@@ -3130,6 +3141,15 @@ const make = Effect.gen(function* () {
     },
   );
 
+  // Runs of a bound task use its thread's mode, so saving one on the task would change nothing.
+  const refuseBoundTaskRuntimeMode = (runtimeMode: RuntimeMode | undefined) =>
+    runtimeMode === undefined
+      ? Effect.void
+      : failure(
+          "invalid_request",
+          "This task runs in a thread, at that thread's permission mode, which only the user can change there. Leave out runtimeMode, or pass bindToCurrentThread: false to run each time in a new thread at the mode you give.",
+        );
+
   const requireScheduledTaskWithinLimits = Effect.fn(
     "OrchestratorMcpService.requireScheduledTaskWithinLimits",
   )(function* (
@@ -3189,6 +3209,7 @@ const make = Effect.gen(function* () {
             : "bindToCurrentThread binds to this thread, which belongs to a different project.",
         );
       }
+      if (bindToCurrentThread) yield* refuseBoundTaskRuntimeMode(input.runtimeMode);
       let modelSelection = parent?.thread.modelSelection;
       if (modelSelection === undefined) {
         modelSelection = yield* projectDefaultModelSelection(project);
@@ -3228,7 +3249,7 @@ const make = Effect.gen(function* () {
             : "new_thread",
         workspaceStrategy: yield* scheduledTaskWorkspaceStrategy(bindToCurrentThread, projectId),
         modelSelection,
-        runtimeMode: limits.runtimeMode,
+        runtimeMode: yield* resolveRuntimeMode(limits.runtimeMode, input.runtimeMode),
         interactionMode: limits.interactionMode,
         ...(input.sendMode === undefined ? {} : { sendMode: input.sendMode }),
         createdBy: "agent",
@@ -3320,6 +3341,7 @@ const make = Effect.gen(function* () {
             : input.bindToCurrentThread && parent !== undefined
               ? parent.thread.id
               : null;
+        if (threadId !== null) yield* refuseBoundTaskRuntimeMode(input.runtimeMode);
         // Reset the workspace only when the binding flips, so unbinding cannot leave runs in the shared checkout.
         const workspaceStrategy =
           (threadId === null) === (existing.threadId === null)
@@ -3350,7 +3372,10 @@ const make = Effect.gen(function* () {
           // Omitted keeps the stored mode, which may be one only Settings offers.
           ...(input.sendMode === undefined ? {} : { sendMode: input.sendMode }),
           modelSelection: existing.modelSelection,
-          runtimeMode: existing.runtimeMode,
+          runtimeMode:
+            input.runtimeMode === undefined
+              ? existing.runtimeMode
+              : yield* resolveRuntimeMode(limits.runtimeMode, input.runtimeMode),
           interactionMode: existing.interactionMode,
           createdBy: existing.createdBy,
           creationSource: existing.creationSource,

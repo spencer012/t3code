@@ -10,7 +10,6 @@ import {
   ProviderUsageLimitsMcpInput,
   ProviderUsageLimitsMcpResult,
 } from "@t3tools/contracts/providerUsageLimits";
-import { HostPressureLevel } from "@t3tools/contracts/resourceTelemetry";
 import {
   BackgroundActivityProfile,
   BackgroundActivityProfileSelection,

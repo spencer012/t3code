@@ -524,3 +524,31 @@ agent-made HTML page saved to Drive opened as source.
 - When upstream reworks the attachment viewer, the thread file viewer, file-link
   menus (`fileChipMenu`), `useMediaActions` or the native controls module, keep a
   one-tap Download beside **Save or share** on Android.
+
+## Fixes for problems agents reported
+
+Requested on 2026-12-27. These close gaps agents reported through `t3_feedback` that
+upstream had not fixed at `7a2c738511d`. Drop each one once upstream has its own
+version, keeping upstream's field and parameter names.
+
+- **Programs meant to outlive T3 on Windows.** The job object that holds an agent
+  session's processes allows explicit breakaway (`JOB_OBJECT_LIMIT_BREAKAWAY_OK`).
+  A launch with `CREATE_BREAKAWAY_FROM_JOB` no longer fails with "Access is denied",
+  and that program survives the session's end. Everything else still joins the job
+  and ends with it: never use the silent breakaway flag, which lets every child out.
+- **Permission mode of scheduled tasks.** `schedule_task` takes `runtimeMode` when it
+  creates or updates a task, up to the caller's own mode. Omitting it uses the
+  caller's mode for a new task and keeps the stored mode on an update. A task bound
+  to a thread runs at that thread's mode, so the tool refuses `runtimeMode` there;
+  agents still cannot change a thread's permission mode.
+- **Delegates waiting for a usage limit.** `delegate_task` and `task_status` results
+  add `resumesAt` when the child failed on a usage limit and automatic resume will
+  continue it. The settle check and this field share `pendingLimitResume` in the
+  orchestrator, so they cannot disagree. A delegate on a linked environment does not
+  report it.
+- **Attachments on linked environments.** The upload, discard and send attachment
+  tools take `environmentId`, as `t3_thread_send` does. The file is uploaded to the
+  linked environment, and `t3_thread_launch` there accepts such uploads.
+- **Tool descriptions.** `t3_thread_launch` says which model a launch on a linked
+  environment uses, `t3_environment_link` asks for the `.ts.net` name instead of a
+  `100.x` address, and `html_preview` states its character limit.

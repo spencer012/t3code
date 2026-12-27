@@ -339,6 +339,10 @@ export const OrchestratorMcpDelegateTaskResult = Schema.Struct({
   waitTimedOut: Schema.Boolean.annotate({
     description: "True only on the timed-out wait call. The child keeps running.",
   }),
+  resumesAt: Schema.optional(IsoDateTime).annotate({
+    description:
+      "A usage limit stopped it. It resumes by itself then and wakes you when done. Do not redo its work; `task_cancel` stops it.",
+  }),
   next: Schema.optional(OrchestratorMcpRunningTaskNext),
 });
 export type OrchestratorMcpDelegateTaskResult = typeof OrchestratorMcpDelegateTaskResult.Type;
@@ -1134,6 +1138,12 @@ export const OrchestratorMcpScheduleTaskInput = Schema.Struct({
       description: "Use `auto` when the bound thread's agent waits in one long turn.",
     }),
   ),
+  runtimeMode: Schema.optional(
+    RuntimeMode.annotate({
+      description:
+        "Permission mode of new-thread runs, up to yours. Unset: yours; updates keep it. A bound task runs in its thread's mode.",
+    }),
+  ),
   clientRequestId: Schema.optional(OrchestratorMcpClientRequestId),
 });
 export type OrchestratorMcpScheduleTaskInput = typeof OrchestratorMcpScheduleTaskInput.Type;
@@ -1159,6 +1169,10 @@ export const OrchestratorMcpScheduledTask = Schema.Struct({
   boundThreadId: Schema.NullOr(ThreadId),
   freshSession: Schema.Boolean,
   sendMode: ScheduledTask.fields.sendMode,
+  // Optional: linked environments on older versions omit it.
+  runtimeMode: Schema.optional(RuntimeMode).annotate({
+    description: "Permission mode of new-thread runs. A bound task runs in its thread's mode.",
+  }),
   schedule: ScheduledTaskSchedule,
   nextRunAt: Schema.NullOr(IsoDateTime),
   lastRunStatus: ScheduledTaskRunStatus,
@@ -1205,6 +1219,7 @@ export const OrchestratorMcpUpdateScheduledTaskInput = Schema.Struct({
   bindToCurrentThread: Schema.optional(Schema.Boolean),
   freshSession: Schema.optional(Schema.Boolean),
   sendMode: OrchestratorMcpScheduleTaskInput.fields.sendMode,
+  runtimeMode: OrchestratorMcpScheduleTaskInput.fields.runtimeMode,
 });
 export type OrchestratorMcpUpdateScheduledTaskInput =
   typeof OrchestratorMcpUpdateScheduledTaskInput.Type;
@@ -1312,7 +1327,7 @@ export const OrchestratorMcpEnvironmentLinkInput = Schema.Struct({
   }),
   url: Schema.optional(TrimmedNonEmptyString).annotate({
     description:
-      "Only an address the user gave: https, Tailscale, LAN or loopback. Never guess one.",
+      "Only an address the user gave: https, a Tailscale `.ts.net` name (not `100.x`), LAN or loopback. Never guess one.",
   }),
   hint: Schema.optional(TrimmedNonEmptyString).annotate({
     description: 'The user\'s words for the machine, e.g. "vps". Preselects it in the card.',

@@ -500,6 +500,9 @@ describe("limitRecoveryCommand arming", () => {
           }
           yield* sweep;
           yield* worker.drain();
+          const reported = yield* service.taskStatus(scope, task.id);
+          assert.equal(reported.status, "failed");
+          assert.equal(reported.resumesAt !== undefined, cancel !== "as its limit lands");
           if (cancel === "after its limit") {
             const parent = yield* orchestrator.getThreadProjection(parentThreadId);
             const delivery = parent.runs[0]!.delegatedCompletion!.delivery!;
@@ -541,6 +544,10 @@ describe("limitRecoveryCommand arming", () => {
             assert.deepInclude(yield* Fiber.join(waiter), { status: "failed", timedOut: false });
           }
           if (cancel === "after its limit" || longLimit) cancelled = yield* cancelTask;
+          if (cancel === "after its limit") {
+            const stopped = yield* service.taskStatus(scope, task.id);
+            assert.equal(stopped.resumesAt, undefined);
+          }
           if (longLimit) {
             // Only a provider turn that actually used the limited model can reopen it.
             yield* TestClock.adjust(1);
