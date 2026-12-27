@@ -478,6 +478,13 @@ export const make = Effect.fn("cloud.service_launcher_client.make")(function* (o
     context?.update === undefined || context.update.status === "pending"
       ? undefined
       : context.update;
+  const moveLaunchers = (input: { readonly baseDir: string; readonly targetVersion: string }) =>
+    repointLaunchers(input).pipe(
+      Effect.provideService(FileSystem.FileSystem, fs),
+      Effect.provideService(Path.Path, path),
+      Effect.provideService(HostProcess.Environment, environment),
+      Effect.provideService(HostProcess.Platform, platform),
+    );
   const prepareTrial = (input: { readonly baseDir: string }) =>
     pending !== undefined
       ? Effect.andThen(
@@ -489,14 +496,10 @@ export const make = Effect.fn("cloud.service_launcher_client.make")(function* (o
             Effect.flatMap((reply) =>
               reply.type !== "committed"
                 ? Effect.die("service launcher returned an impossible prepared response")
-                : repointLaunchers({
+                : moveLaunchers({
                     baseDir: input.baseDir,
                     targetVersion: pending.targetVersion,
                   }).pipe(
-                    Effect.provideService(FileSystem.FileSystem, fs),
-                    Effect.provideService(Path.Path, path),
-                    Effect.provideService(HostProcess.Environment, environment),
-                    Effect.provideService(HostProcess.Platform, platform),
                     Effect.as({
                       id: pending.id,
                       fromVersion: pending.fromVersion,
@@ -507,7 +510,11 @@ export const make = Effect.fn("cloud.service_launcher_client.make")(function* (o
             ),
           ),
         )
-      : Effect.succeed(outcome);
+      : outcome?.status === "committed" && context?.finishesUpdate
+        ? moveLaunchers({ baseDir: input.baseDir, targetVersion: outcome.targetVersion }).pipe(
+            Effect.as(outcome),
+          )
+        : Effect.succeed(outcome);
 
   return ServiceLauncherClient.of({
     managed,

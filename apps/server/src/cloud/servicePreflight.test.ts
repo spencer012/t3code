@@ -130,6 +130,22 @@ it.each([
     true,
   ],
   [
+    "a custom launcher cut before the fix whose installed service starts a custom one with it",
+    {
+      runningLauncherVersion: "0.1.16-custom.2",
+      nextLauncherVersion: "0.1.17-custom.1",
+      restartCommand: "t3 service restart",
+    },
+    "Run `t3 service restart`",
+    true,
+  ],
+  [
+    "a custom launcher of unknown contents",
+    { runningLauncherVersion: "0.1.18-custom.999" },
+    "The running t3@0.1.18-custom.999 service launcher cannot update safely.",
+    true,
+  ],
+  [
     "an unverified running launcher whose installed service starts a safe one",
     {
       runningLauncherVersion: null,
@@ -162,6 +178,20 @@ it.each([
   expect(result.reason).toContain("nothing was changed");
   expect(result.reason.endsWith(moreInfo)).toBe(true);
 });
+
+// Both contain the fix, though SemVer sorts them below the nightly that introduced it.
+it.each(["0.1.16-custom.3", "0.1.17-custom.1"])(
+  "is ready under custom launcher %s",
+  (runningLauncherVersion) => {
+    const result = runServicePreflight({
+      databasePath: "/missing/statev2.sqlite",
+      launcherProtocol: SERVICE_LAUNCHER_PROTOCOL,
+      trial: { ...noMemory, runningLauncherVersion },
+      version: "9.8.7",
+    });
+    expect(result.status).toBe("ready");
+  },
+);
 
 const makeDatabase = Effect.fn("makeDatabase")(function* () {
   const fs = yield* FileSystem.FileSystem;

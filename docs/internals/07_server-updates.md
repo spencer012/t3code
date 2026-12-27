@@ -7,8 +7,12 @@ launchd, or Task Scheduler and is the only runtime writer of durable service sta
 request updates over inherited IPC and never rewrite their service definition. Foreground CLI
 processes do not self-update.
 
-Remote updates replace only the server child, not the launcher, so every existing background service
-lags behind after a launcher-protocol bump. Keep new server runtimes compatible with the previous
+On Linux, a launcher that commits a remote update then replaces itself with the committed runtime's
+launcher. It does so in place of the `committed` reply, while the activation gates are still closed,
+so nothing that runs is interrupted, and rollback stays with the launcher that was already running.
+The new launcher starts the server again and tells it to finish what the trial would have done after
+the reply. Elsewhere, and under launchers from before this, a remote update replaces only the server
+child, so an existing background service can lag behind after a launcher-protocol bump. Keep new server runtimes compatible with the previous
 launcher protocol unless impossible, and validate protocol compatibility during preflight.
 
 Older launchers give a trial a fixed deadline, and a fix to it never reaches a service that already

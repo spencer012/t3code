@@ -175,6 +175,18 @@ it.effect.each([
       const restartedClient = yield* makeClient(restarted, "1.1.0");
       expect(yield* restartedClient.prepareTrial({ baseDir })).toEqual(committed);
       assert.equal(yield* fs.readLink(installed), exe("1.0.0"));
+
+      // Unless the launcher replaced itself instead of answering the trial.
+      const finishing = new FakeLauncherProcess({
+        protocol,
+        childVersion: "1.1.0",
+        update: committed,
+        finishesUpdate: true,
+      });
+      finishing.env["HOME"] = root;
+      const finishingClient = yield* makeClient(finishing, "1.1.0");
+      expect(yield* finishingClient.prepareTrial({ baseDir })).toEqual(committed);
+      assert.equal(yield* fs.readFileString(installed), posixLauncherScript(exe("1.1.0")));
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
 
