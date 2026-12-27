@@ -18,6 +18,11 @@ without that deadline.
   Restore under SQLite's exclusive lock or replace via a new file when readers remain.
   Retry disk exhaustion inside the launcher to avoid exhausting service restart limits.
   Retain the snapshot across restarts until the outcome is recorded.
+- On Linux, a launcher that commits a remote update replaces itself with the committed runtime's
+  launcher in place of the `committed` reply, while the activation gates are still closed. Rollback
+  stays with the launcher that was already running. Elsewhere only the server child is replaced, so a
+  background service can lag behind after a launcher-protocol bump. Keep new server runtimes
+  compatible with the previous launcher protocol unless impossible, and validate it in preflight.
 
 ## Interrupted work
 

@@ -978,6 +978,99 @@ if (context.update?.status === "pending") {
   );
 
   // regression: #17225 a remote update moves a versioned launch agent onto the fixed launcher once
+  it.effect("hands a committed update to its launcher before the server accepts work", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-hand-over-" });
+      const statePath = path.join(root, "runtime", "service-state.json");
+      const databasePath = path.join(root, "userdata", "statev2.sqlite");
+      const startsPath = path.join(root, "starts");
+      yield* fs.makeDirectory(path.dirname(databasePath), { recursive: true });
+      yield* fs.writeFileString(databasePath, "before trial");
+      const unit = yield* fakeServiceUnit(fs, path, root, "1.0.0");
+      const childSource = `
+const fs = require("node:fs");
+const context = JSON.parse(process.env.T3_SERVICE_LAUNCHER_CONTEXT);
+const record = (line) => fs.appendFileSync(${JSON.stringify(startsPath)}, line + "\\n");
+record([context.childVersion, context.update?.status, context.finishesUpdate].join(" "));
+process.on("message", (message) => {
+  if (message.type === "committed") record("trial accepted work");
+});
+process.on("SIGTERM", () => { record("stopped"); process.exit(0); });
+if (context.update === undefined) {
+  process.send({ type: "request-update", targetVersion: "1.1.0", dbPath: ${JSON.stringify(databasePath)} });
+} else if (context.update.status === "pending") {
+  process.send({ type: "prepared", updateId: context.update.id });
+} else {
+  process.send("ready");
+}
+setInterval(() => {}, 1_000);
+`;
+      for (const version of ["1.0.0", "1.1.0"]) {
+        yield* writeFakeRuntime(
+          fs,
+          path,
+          path.join(root, "runtime", "versions", version),
+          childSource,
+        );
+      }
+      yield* Effect.promise(() =>
+        writeServiceState(statePath, {
+          protocol: SERVICE_LAUNCHER_PROTOCOL,
+          activeVersion: "1.0.0",
+        }),
+      );
+      const replacements: Array<unknown> = [];
+      const start = async (replaceProcess?: (program: string) => void) => {
+        const ready = Promise.withResolvers<void>();
+        const launcher = new Launcher(root, await readServiceState(statePath), {
+          serviceUnit: unit,
+          writeLog: () => undefined,
+          onChildSpawn: (child) => {
+            child.on("message", (message) => {
+              if (message === "ready") ready.resolve();
+            });
+          },
+          ...(replaceProcess === undefined ? {} : { replaceProcess }),
+        });
+        const running = launcher.run();
+        await Promise.race([ready.promise, running]);
+        await launcher.stop("SIGTERM");
+        await running;
+      };
+      // A failed replacement must still bring the committed server up.
+      yield* Effect.promise(() =>
+        start((program) => {
+          replacements.push({
+            program,
+            activeVersion: JSON.parse(NodeFS.readFileSync(statePath, "utf8")).activeVersion,
+            unit: NodeFS.readFileSync(unit.path, "utf8"),
+            starts: NodeFS.readFileSync(startsPath, "utf8").trim().split("\n"),
+          });
+          throw new Error("no execve");
+        }),
+      );
+      const trial = ["1.0.0  ", "stopped", "1.1.0 pending ", "stopped"];
+      expect(replacements).toEqual([
+        {
+          program: path.join(root, "runtime", "versions", "1.1.0", "t3"),
+          activeVersion: "1.1.0",
+          unit: renderBootServiceUnit(unitPlan(root, "1.1.0")),
+          starts: trial,
+        },
+      ]);
+      yield* Effect.promise(() => start());
+      expect((yield* fs.readFileString(startsPath)).trim().split("\n")).toEqual([
+        ...trial,
+        "1.1.0 committed true",
+        "stopped",
+        "1.1.0 committed ",
+        "stopped",
+      ]);
+    }),
+  );
+
   it.effect("moves a versioned launch agent onto the fixed launcher when it commits", () =>
     Effect.gen(function* () {
       const render = (plan: Parameters<typeof renderBootServicePlist>[0]) =>

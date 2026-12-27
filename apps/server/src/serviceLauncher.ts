@@ -1588,6 +1588,7 @@ export class Launcher {
   readonly #lockPath: string | undefined;
   #servingLock: { readonly close: () => void } | undefined;
   readonly #stopChildOverIpc: boolean;
+  readonly #replaceProcess: ((program: string) => void) | undefined;
 
   constructor(
     baseDir: string,
@@ -1607,6 +1608,8 @@ export class Launcher {
       readonly lockPath?: string;
       /** Windows `kill()` is TerminateProcess, which skips the server's shutdown finalizers. */
       readonly stopChildOverIpc?: boolean;
+      /** Makes this process run `program`'s launcher instead, or throws. */
+      readonly replaceProcess?: (program: string) => void;
     } = {},
   ) {
     this.#baseDir = baseDir;
@@ -1620,6 +1623,7 @@ export class Launcher {
     this.#onChildSpawn = options.onChildSpawn;
     this.#removeBackupStaging = options.removeBackupStaging;
     this.#lockPath = options.lockPath;
+    this.#replaceProcess = options.replaceProcess;
     // oxlint-disable-next-line t3code/no-global-process-runtime -- Standalone launcher has no Effect runtime.
     this.#stopChildOverIpc = options.stopChildOverIpc ?? process.platform === "win32";
     this.#statePath = NodePath.join(baseDir, "runtime", SERVICE_STATE_FILE);
@@ -1875,14 +1879,17 @@ export class Launcher {
     }
     const update = this.#state.update;
     if (update?.status !== "pending") {
+      let finishesUpdate = false;
       if (update?.status === "committed") {
+        // The backup outlives the commit only when nothing ran after it.
+        finishesUpdate = await pathExists(databaseBackupDir(this.#baseDir, update.id));
         await this.#discardDatabaseBackup(update.id).catch(() => undefined);
       } else if (update !== undefined) {
         // Recovery can land between recording the rollback and renaming the snapshot.
         await this.#retainDatabaseBackup(update.id, update.reason ?? update.status);
       }
       try {
-        await this.#startChild(this.#state.activeVersion, "active", update);
+        await this.#startChild(this.#state.activeVersion, "active", update, finishesUpdate);
       } finally {
         if (update !== undefined) await this.#repointServiceUnit(this.#state.activeVersion);
       }
@@ -1920,13 +1927,18 @@ export class Launcher {
     }
   }
 
-  async #startChild(version: string, role: ChildRole, update?: ServiceUpdateRecord): Promise<void> {
+  async #startChild(
+    version: string,
+    role: ChildRole,
+    update?: ServiceUpdateRecord,
+    finishesUpdate = false,
+  ): Promise<void> {
     if (this.#stopping) return;
     if (
       await this.#deferForDiskSpace(() =>
         role === "trial" && update?.status === "pending"
           ? this.#startTrial(update)
-          : this.#startChild(version, role, update),
+          : this.#startChild(version, role, update, finishesUpdate),
       )
     )
       return;
@@ -1940,6 +1952,7 @@ export class Launcher {
       childVersion: version,
       ...(update === undefined ? {} : { update }),
       waitsForMigrations: true,
+      ...(finishesUpdate ? { finishesUpdate } : {}),
     };
     const spawnArguments = runtimeSpawnArguments(paths);
     const appendStdout = this.#output === undefined && isRegularFile(1);
@@ -2144,6 +2157,10 @@ export class Launcher {
       update: committed,
     };
     await this.#selectState(next);
+    if (this.#replaceProcess !== undefined) {
+      await this.#handOver(child, committed.targetVersion, this.#replaceProcess);
+      return;
+    }
     child.role = "active";
     // The commit is already durable, so answer before the cleanup: the trial waits only
     // 30 seconds for this reply, and dropping the backup can take longer than that.
@@ -2155,6 +2172,29 @@ export class Launcher {
       await this.#discardDatabaseBackup(committed.id).catch(() => undefined);
       await this.#repointServiceUnit(committed.targetVersion);
     }
+  }
+
+  /**
+   * Continues as the committed version's launcher, so launcher fixes reach a service that is only
+   * updated from the app. The trial has accepted no work before the `committed` reply, so ending
+   * it here interrupts nothing. The new launcher starts the committed server.
+   */
+  async #handOver(
+    child: ManagedChild,
+    version: string,
+    replaceProcess: (program: string) => void,
+  ): Promise<void> {
+    this.#child = null;
+    await Promise.all([this.#terminate(child.process), this.#repointServiceUnit(version)]);
+    if (this.#stopRequested) return;
+    try {
+      replaceProcess(runtimePaths(this.#baseDir, version).entryPath);
+    } catch (error) {
+      this.#log(
+        `[service-launcher] Could not start the launcher of t3@${version}; this one keeps running until the service restarts: ${error instanceof Error ? error.message : String(error)}\n`,
+      );
+    }
+    await this.#recover();
   }
 
   // Selection is durable before this best-effort unit reconciliation.
@@ -2372,7 +2412,10 @@ export interface LauncherOptions {
   readonly serviceUnit?: string | undefined;
 }
 
-export async function main(options: LauncherOptions = {}): Promise<void> {
+export async function main(
+  options: LauncherOptions = {},
+  replaceProcess?: (program: string) => void,
+): Promise<void> {
   const baseDir = options.baseDir ?? process.env.T3CODE_HOME;
   if (baseDir === undefined || baseDir.trim() === "") {
     throw new Error("T3CODE_HOME is required by the T3 Code service launcher.");
@@ -2419,6 +2462,7 @@ export async function main(options: LauncherOptions = {}): Promise<void> {
       ...(serviceUnit === undefined ? {} : { serviceUnit }),
       ...(output === undefined ? {} : { output }),
       ...(windows ? { lockPath: serviceLauncherLockPath(baseDir) } : {}),
+      ...(replaceProcess === undefined ? {} : { replaceProcess }),
     });
     // Ending a scheduled task kills its console host without a signal; the console read fails instead.
     const watchConsole = windows && process.stdin.isTTY === true;

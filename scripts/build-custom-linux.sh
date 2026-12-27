@@ -10,6 +10,7 @@ rsync -rlt --exclude='.git/' --exclude='node_modules/' --exclude='.pnpm-store/' 
   --exclude='dist/' --exclude='dist-electron/' --exclude='target/' --exclude='build/' \
   /source/ /home/vp/workspace/repo/
 cd /home/vp/workspace/repo
+scripts/check-custom-release-base.sh
 
 # Package downloads go through Socket Firewall. `vp install` only delegates to
 # pnpm; the image's pnpm shim resolves the pinned version, and sfw recognizes

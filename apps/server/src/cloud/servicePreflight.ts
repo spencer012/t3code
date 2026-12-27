@@ -17,6 +17,7 @@ import {
 } from "../persistence/Migrations.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import { bootServiceUnitPath } from "./bootService.ts";
+import { upstreamVersionOf } from "./customReleaseBases.ts";
 import {
   pinnedRuntimeCommand,
   PinnedRuntimeInstallError,
@@ -44,12 +45,17 @@ const FIRST_LAUNCHER_WITH_LONG_TRIAL_DEADLINE = "0.0.46-nightly.20261014.3105";
 // The first nightly whose rollback both snapshots the WAL and restores under a lock.
 const FIRST_LAUNCHER_WITH_SAFE_ROLLBACK = "0.1.17-nightly.20261217.6373";
 // Previews share the nightlies' date and run number, but sort after every nightly.
-const rollsBackSafely = (version: string) =>
-  isExactServiceVersion(version) &&
-  compareExactServiceVersions(
-    version.replace("-preview.", "-nightly."),
-    FIRST_LAUNCHER_WITH_SAFE_ROLLBACK,
-  ) >= 0;
+const rollsBackSafely = (version: string) => {
+  const upstream = upstreamVersionOf(version);
+  return (
+    upstream !== undefined &&
+    isExactServiceVersion(upstream) &&
+    compareExactServiceVersions(
+      upstream.replace("-preview.", "-nightly."),
+      FIRST_LAUNCHER_WITH_SAFE_ROLLBACK,
+    ) >= 0
+  );
+};
 const decodePreflightJson = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
 
 export type ServicePreflightResult =

@@ -17,6 +17,7 @@ cd "$repo_root"
 for tool in git vp sfw cargo patchelf lld-link; do
   command -v "$tool" >/dev/null || { echo "$tool is missing" >&2; exit 1; }
 done
+scripts/check-custom-release-base.sh
 rustup target list --installed | grep -qx x86_64-pc-windows-msvc ||
   { echo "rustup target x86_64-pc-windows-msvc is missing" >&2; exit 1; }
 

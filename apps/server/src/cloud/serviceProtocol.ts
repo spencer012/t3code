@@ -161,6 +161,9 @@ export interface ServiceLauncherContext {
   /** The launcher restarts its trial deadline on `migrating`. Absent means unknown: the first
       nightlies that do so, from 0.1.18-nightly.20261219.6465 on, do not say it. */
   readonly waitsForMigrations?: boolean;
+  /** The first start since `update` committed whose trial never got the `committed` reply, so this
+      start does what the trial would have done after it. */
+  readonly finishesUpdate?: boolean;
 }
 
 export type ServiceLauncherChildMessage =
@@ -391,6 +394,7 @@ export function decodeServiceLauncherContext(value: string): ServiceLauncherCont
     childVersion: parsed.childVersion,
     ...(update === undefined ? {} : { update }),
     ...(parsed.waitsForMigrations === true ? { waitsForMigrations: true } : {}),
+    ...(parsed.finishesUpdate === true ? { finishesUpdate: true } : {}),
   };
 }
 

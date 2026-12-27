@@ -17,9 +17,20 @@ export function parseServiceLauncherArgs(args: ReadonlyArray<string>): LauncherO
   return { baseDir, logFile, serviceUnit };
 }
 
+// The PID stays, so systemd sees no restart. Windows cannot do this, and a macOS launch agent must
+// keep running from its fixed path to keep its privacy grants.
+const replaceProcess =
+  // oxlint-disable-next-line t3code/no-global-process-runtime -- The launcher has no Effect runtime.
+  process.platform === "linux"
+    ? (program: string) => {
+        if (process.execve === undefined) throw new Error("This Node.js cannot replace a process.");
+        process.execve(program, [program, "__service-launcher"], process.env);
+      }
+    : undefined;
+
 export async function runServiceLauncherCli(options?: LauncherOptions): Promise<void> {
   try {
-    await runServiceLauncher(options);
+    await runServiceLauncher(options, replaceProcess);
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : String(cause);
     process.stderr.write(`[service-launcher] ${message}\n`);

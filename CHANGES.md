@@ -206,6 +206,10 @@ newest one. Bump all release packages together with
 `scripts/update-release-package-versions.ts`. The mirror's address, certificate,
 and publishing script are deployment details kept outside this repository.
 
+- Each release adds its line to `apps/server/src/cloud/customReleaseBases.ts`: the
+  newest upstream nightly it contains (see
+  [Launchers after in-app updates](#launchers-after-in-app-updates)). Both custom
+  build scripts refuse to build without it.
 - A custom build installs only other custom builds, and only from the mirror.
   It never asks GitHub. Without the mirror variable, `t3 update`, remote server
   updates and runtime downloads fail instead of falling back to upstream.
@@ -351,6 +355,29 @@ now repoints the `t3` launchers itself in `prepareTrial`.
 
 If upstream realigns the service after launcher updates itself, adopt its
 implementation and drop this one.
+
+## Launchers after in-app updates
+
+Requested on 2026-12-27, after in-app updates were refused on every machine that had
+only ever been updated from the app: the running launchers were many releases old.
+
+- **The launcher follows the server (Linux).** Once an in-app update commits, the old
+  launcher replaces itself with the new version's launcher through `process.execve`, in
+  the same process. It happens before the new server accepts work, so it interrupts
+  nothing and adds one server start to the update. If it fails, the old launcher starts
+  the new server as before. Never do this at any other time, and never before the
+  commit: until then the launcher that was already running owns the rollback.
+- The trial ends without its `committed` reply, so the launcher context's
+  `finishesUpdate` tells the next start to move the `t3` command to the new runtime.
+- **Custom launchers are judged by their contents.** Upstream refuses updates under
+  launchers older than a given nightly, and SemVer sorts `custom` below `nightly`.
+  `customReleaseBases.ts` maps each custom release to the newest upstream nightly it
+  contains, and `rollsBackSafely` compares that. An unlisted custom release counts as
+  unsafe. When upstream adds another cutoff on the launcher's version, pass the version
+  through `upstreamVersionOf` there too; never exempt custom versions from a cutoff.
+- Upstream has an open pull request for the first part (pingdotgg/t3code#64542). If it
+  lands, adopt it and drop `#handOver`, `replaceProcess` and `finishesUpdate`. Keep the
+  release bases.
 
 ## No telemetry to the T3 Code makers
 
