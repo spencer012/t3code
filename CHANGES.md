@@ -256,7 +256,7 @@ upstream main at `7a2c738511`. This branch includes the private release channel,
 saved-connection request cards with JSON results and optional waiting, provider
 quota reads, custom branding, and the SFW build wrappers.
 Use this branch for future custom releases instead of developing each feature on
-separate long-lived branches. The release version is `0.1.17-custom.1`.
+separate long-lived branches. The release version is `0.1.18-custom.1`.
 
 ## Continuous usage-limit recovery removed
 
