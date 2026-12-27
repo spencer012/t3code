@@ -9,6 +9,9 @@ import { HostPressureKind, HostPressureLevel } from "@t3tools/contracts/resource
 import {
   ProviderUsageLimitsMcpInput,
   ProviderUsageLimitsMcpResult,
+} from "@t3tools/contracts/providerUsageLimits";
+import { HostPressureLevel } from "@t3tools/contracts/resourceTelemetry";
+import {
   BackgroundActivityProfile,
   BackgroundActivityProfileSelection,
   ServerSettings,

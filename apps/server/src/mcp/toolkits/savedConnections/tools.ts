@@ -1,10 +1,9 @@
-import {
-  EnvironmentId,
-  OrchestratorMcpFailure,
-  SavedConnectionRequestResult,
-} from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
+import { SavedConnectionRequestResult } from "@t3tools/contracts/savedConnectionRequest";
 import * as Schema from "effect/Schema";
-import { Tool, Toolkit } from "effect/ai";
+import * as Tool from "effect/ai/Tool";
+import * as Toolkit from "effect/ai/Toolkit";
 import * as SavedConnectionRequests from "../../SavedConnectionRequests.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";

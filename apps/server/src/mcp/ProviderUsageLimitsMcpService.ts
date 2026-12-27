@@ -1,8 +1,8 @@
-import {
-  OrchestratorMcpFailure,
-  type ProviderUsageLimitsMcpInput,
-  type ProviderUsageLimitsMcpResult,
-} from "@t3tools/contracts";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
+import type {
+  ProviderUsageLimitsMcpInput,
+  ProviderUsageLimitsMcpResult,
+} from "@t3tools/contracts/providerUsageLimits";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

@@ -7,7 +7,6 @@ import { DEFAULT_PROVIDER_INTERACTION_MODE } from "@t3tools/contracts/providerPo
 import {
   DEFAULT_AUTOMATIC_GIT_FETCH_INTERVAL,
   DEFAULT_SERVER_SETTINGS,
-  resolveProviderInstanceEnabled,
 } from "@t3tools/contracts/settings";
 import { replaceHiddenModel } from "@t3tools/shared/listedModels";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";

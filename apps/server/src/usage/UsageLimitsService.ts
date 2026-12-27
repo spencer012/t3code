@@ -1,8 +1,8 @@
-import {
-  type ProviderUsageLimitsMcpInput,
-  type ProviderUsageLimitsMcpResult,
-  type ServerProviderUsageLimits,
-} from "@t3tools/contracts";
+import type {
+  ProviderUsageLimitsMcpInput,
+  ProviderUsageLimitsMcpResult,
+  ServerProviderUsageLimits,
+} from "@t3tools/contracts/providerUsageLimits";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

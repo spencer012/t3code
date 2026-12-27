@@ -288,6 +288,8 @@ echo 'v1.2.4-nightly.20261226.1'
       const env = {
         HOME: root,
         T3CODE_VERSION: "",
+        T3CODE_CHANNEL: "",
+        T3CODE_RELEASE_BASE_URL: "",
         PATH: `${tools}:/usr/bin:/bin`,
         FORCE_COLOR: "1",
         NO_COLOR: "",

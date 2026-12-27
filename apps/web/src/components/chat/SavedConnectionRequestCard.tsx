@@ -1,11 +1,11 @@
 import { useAtomValue } from "@effect/atom-react";
 import { savedConnectionOutcomeText } from "@t3tools/client-runtime/saved-connection-request";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
-  EnvironmentId,
   OrchestrationV2ProjectedTurnItem,
   OrchestrationV2TurnItem,
-  SavedConnectionRespondInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import type { SavedConnectionRespondInput } from "@t3tools/contracts/savedConnectionRequest";
 import { T, useGT, useMessages } from "gt-react";
 import { useRef, useState } from "react";
 import { randomUUID } from "../../lib/utils";

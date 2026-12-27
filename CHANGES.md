@@ -252,7 +252,7 @@ keep these refusals ahead of any download or cache reuse.
 Requested on 2026-10-18.
 
 Keep all local customizations on `custom`, rebased onto
-upstream main at `1ebd217d0d`. This branch includes the private release channel,
+upstream main at `7a2c738511`. This branch includes the private release channel,
 saved-connection request cards with JSON results and optional waiting, provider
 quota reads, custom branding, and the SFW build wrappers.
 Use this branch for future custom releases instead of developing each feature on
@@ -372,6 +372,8 @@ telemetry.
   `server.reportClientError` with `false`, and does not advertise the `telemetryTiers`
   capability. `getClientTelemetryTier()` is always `"off"`. Defects are only logged
   locally. In `ProviderEventIngestor`, `decodedEvents` is functional and stays.
+  Upstream's Wrapped recap is local and stays. The two model-name helpers it took from
+  the telemetry folder live in `apps/server/src/wrapped/modelNames.ts`.
 - **Agent feedback is local only.** The `t3_feedback` tool, `t3 feedback`, the approval
   card, and the setting stay. `FeedbackStore` saves each report in `agent_feedback` and
   never hands it on; `sent` there means saved and not an unprompted repeat of the
