@@ -29,7 +29,7 @@ import type {
   ThreadPullRequestLink,
 } from "@t3tools/contracts/threadPullRequest";
 import { mSource, msg, T, useGT, useMessages, Var, plural, part, select } from "gt-react";
-import { FolderGit2Icon, TerminalIcon } from "lucide-react";
+import { FolderGit2Icon, MessageCircleQuestionIcon, TerminalIcon } from "lucide-react";
 import type { MessageResolver } from "../i18n/messages";
 import {
   useEnvironmentLabel,
@@ -1346,6 +1346,44 @@ export function ThreadRowLeadingStatus({ thread }: { thread: SidebarThreadSummar
     </span>
   );
 }
+
+/** Questions the agent left while it works. They add to the status and never replace it. */
+export function OpenQuestionsBadge({
+  count,
+  className,
+}: {
+  readonly count: number;
+  readonly className?: string;
+}) {
+  const gt = useGT();
+  if (count === 0) return null;
+  const label = openQuestionsLabel(gt, count);
+  return (
+    <SharedTooltipTrigger
+      render={
+        <span
+          role="img"
+          aria-label={label}
+          className={cn(
+            "inline-flex shrink-0 items-center gap-0.5 font-medium text-info-foreground text-xs tabular-nums",
+            className,
+          )}
+        />
+      }
+      side="top"
+      label={label}
+    >
+      <MessageCircleQuestionIcon aria-hidden className="size-3.5 shrink-0" />
+      {count > 99 ? "99+" : count}
+    </SharedTooltipTrigger>
+  );
+}
+
+export const openQuestionsLabel = (gt: ReturnType<typeof useGT>, count: number) =>
+  gt`${plural(
+    { count },
+    { one: part`${{ count }} open question`, other: part`${{ count }} open questions` },
+  )}`;
 
 export function ThreadRowTrailingStatus({ thread }: { thread: SidebarThreadSummary }) {
   const gt = useGT();

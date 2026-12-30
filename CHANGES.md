@@ -579,3 +579,40 @@ version, keeping upstream's field and parameter names.
 - **Tool descriptions.** `t3_thread_launch` says which model a launch on a linked
   environment uses, `t3_environment_link` asks for the `.ts.net` name instead of a
   `100.x` address, and `html_preview` states its character limit.
+
+## Open questions
+
+Requested on 2026-12-30. An agent that runs many subthreads asks things its user does not
+need to answer right away. In prose those questions scroll out of sight and the agent keeps
+repeating them. `t3_open_question` keeps them in a list per thread, and the agent keeps
+working. The user answers some or all of them, and the answers go out as one message.
+
+- **Thread state, not a runtime request.** `thread.openQuestions` holds the list. A runtime
+  request means the agent is blocked: Stop and settle cancel it, it takes over the message
+  box, and it moves the thread out of Working. None of that may happen here. Blocking
+  questions and Codex's own async questions keep upstream's path and panel.
+- **Where it shows.** One row above the message box, closed by default and always visible
+  while questions are open. It stacks above a blocking question. On both mobile apps the row
+  opens a sheet. Thread lists show a question mark and a count after the title in every
+  layout, also on snoozed and settled rows. It adds to the thread's status, never replaces it
+  and is not a layout item. A closed group or project folder shows the total it hides.
+- **Going back to the source.** Asking also writes a completed `t3_open_question` tool item
+  under an id clients can derive (`openQuestionItemId`). It renders as a sent message, so it
+  uses the existing jump to a message. Do not rely on the tool's own result for this: some
+  providers drop it.
+- **Edits and answers.** Each edit raises `revision`, and an answer to an older wording is
+  refused as a whole. Clients hold such an answer back until the user confirms it. Ids are
+  never reused. Answers steer a running turn where the provider can, otherwise they queue.
+- **Getting agents to use it.** The tool description alone was not enough: Sonnet and Haiku
+  asked at the end of a reply, and Codex models used their own `request_user_input_async`,
+  which skips this list. The line in `orchestrationInstructions.ts` fixes both. Keep its
+  exception for a question card the user asked for. Rerun `evals/mcp-tool-use/cases/open-questions.ndjson`
+  and `draft-before-question-sent-in-full` when either text changes.
+- **Lifecycle.** Open questions stop automatic settling. Asking wakes a snoozed thread,
+  editing does not. Delegated threads cannot ask; they put the question in their final reply.
+  Forks start without questions. A thread moved to another machine leaves the list behind,
+  and its continuation prompt names what was open.
+
+When merging, keep the shared logic in `packages/client-runtime/src/state/openQuestions.ts`
+and `OpenQuestionDecider.ts`. If upstream ships its own list of async questions for every
+provider, move to it as long as it stays out of the way of a running agent.

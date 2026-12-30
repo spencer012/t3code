@@ -272,6 +272,18 @@ export interface RespondToThreadUserInputInput extends ThreadCommandInput {
   readonly attachmentsByQuestionId?: import("@t3tools/contracts/providerPolicy").UserInputAttachments;
 }
 
+export interface AnswerOpenQuestionsInput extends ThreadCommandInput {
+  readonly answers: Extract<
+    OrchestrationV2Command,
+    { readonly type: "thread.open-questions.answer" }
+  >["answers"];
+  readonly creationSource?: OrchestrationV2CreationSource;
+}
+
+export interface DismissOpenQuestionInput extends ThreadCommandInput {
+  readonly questionId: string;
+}
+
 export interface DismissThreadUserInputInput extends ThreadCommandInput {
   readonly requestId: RuntimeRequestId;
 }
@@ -1270,6 +1282,29 @@ export const dismissThreadUserInput = Effect.fn("EnvironmentCommands.dismissThre
     });
   },
 );
+
+export const answerOpenQuestions = Effect.fn("EnvironmentCommands.answerOpenQuestions")(function* (
+  input: AnswerOpenQuestionsInput,
+) {
+  return yield* dispatch({
+    type: "thread.open-questions.answer",
+    commandId: yield* allocateCommandId(input),
+    threadId: input.threadId,
+    answers: input.answers,
+    creationSource: input.creationSource ?? "web",
+  });
+});
+
+export const dismissOpenQuestion = Effect.fn("EnvironmentCommands.dismissOpenQuestion")(function* (
+  input: DismissOpenQuestionInput,
+) {
+  return yield* dispatch({
+    type: "thread.open-questions.dismiss",
+    commandId: yield* allocateCommandId(input),
+    threadId: input.threadId,
+    questionId: input.questionId,
+  });
+});
 
 export const revertThreadCheckpoint = Effect.fn("EnvironmentCommands.revertThreadCheckpoint")(
   function* (input: RevertThreadCheckpointInput) {

@@ -74,6 +74,7 @@ import { serverEnvironment } from "../../state/server";
 import { useWorkspaceEnvironments } from "../../state/workspace";
 import { useSavedRemoteConnections } from "../../state/use-remote-environment-registry";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
+import { OpenQuestionsBadge } from "../threads/OpenQuestions";
 import { ThreadSearchMatchExcerpt } from "../threads/thread-search-match";
 import { useStartTriage } from "../triage/useStartTriage";
 import { useActiveNewTaskEnvironmentId } from "../../state/active-new-task";
@@ -210,6 +211,10 @@ function PaletteRow(props: {
                   ))
                 : props.item.title}
             </Text>
+            <OpenQuestionsBadge
+              count={props.item.openQuestionCount ?? 0}
+              selected={props.selected}
+            />
             {/* The second line shows the snippet or hint, so keep where the thread
               lives, unless the hint already names it. */}
             {(props.searchMatch ||
@@ -576,6 +581,7 @@ export function CommandPalette(props: {
         key: scopedThreadKey(thread.environmentId, thread.id),
         kind: "thread",
         title: thread.title || gt`Untitled thread`,
+        openQuestionCount: thread.openQuestionCount ?? 0,
         // First-strong isolates keep right-to-left names from reordering across the dot.
         detail: [project?.title, environment]
           .filter(Boolean)

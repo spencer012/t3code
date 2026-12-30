@@ -71,6 +71,7 @@ import { GitConfirmSheet } from "./features/threads/git/GitConfirmSheet";
 import { GitOverviewSheet } from "./features/threads/git/GitOverviewSheet";
 import { ThreadPullRequestsSheet } from "./features/threads/ThreadPullRequestsSheet";
 import { ThreadGroupEditSheet } from "./features/threads/ThreadGroupEditSheet";
+import { OpenQuestionsSheet } from "./features/threads/OpenQuestions";
 import { ThreadAgentsSheet } from "./features/threads/ThreadAgentsSheet";
 import { LinkedThreadSheet } from "./features/threads/LinkedThreadSheet";
 import { ThreadGuestShareSheet } from "./features/threads/ThreadGuestShareSheet";
@@ -977,6 +978,10 @@ const RootStackConfig = createWorkspaceStackNavigator({
     ThreadGroupEdit: createNativeStackScreen({
       screen: ThreadGroupEditSheet,
       options: sheetRoute({ detent: 0.82, itemStyle: "editor" }),
+    }),
+    OpenQuestions: createNativeStackScreen({
+      screen: OpenQuestionsSheet,
+      options: sheetRoute({ detent: 0.82, androidMaxDetent: 0.95 }),
     }),
     ThreadAgents: createNativeStackScreen({
       screen: ThreadAgentsSheet,

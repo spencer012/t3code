@@ -1195,6 +1195,12 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "open-question": {
+      label = done
+        ? resolve(msg`Updated open questions`)
+        : resolve(msg`Tried to update open questions`);
+      break;
+    }
     // In on-request mode the user still decides whether to send, so this says "wrote", not "sent".
     case "feedback": {
       const count = selected.length;

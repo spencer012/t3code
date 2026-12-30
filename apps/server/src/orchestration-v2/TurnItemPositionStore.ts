@@ -1,4 +1,5 @@
 import { RunId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+import { isOpenQuestionItemId } from "@t3tools/contracts/openQuestion";
 import { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -109,11 +110,12 @@ export const positionInput = (
   // news. Clients would take a position ahead of the first run for history they have not
   // loaded, and drop it.
   ...(item.runId === null &&
-  item.nodeId !== null &&
-  (item.type === "approval_request" ||
-    item.type === "user_input_request" ||
-    item.type === "user_message" ||
-    item.type === "error")
+  (isOpenQuestionItemId(item.id) ||
+    (item.nodeId !== null &&
+      (item.type === "approval_request" ||
+        item.type === "user_input_request" ||
+        item.type === "user_message" ||
+        item.type === "error")))
     ? { placement: "newest_run" as const }
     : {}),
 });

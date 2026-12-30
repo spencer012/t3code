@@ -42,6 +42,7 @@ import { buildThreadActionItems, ITEM_ICON_CLASS } from "./CommandPalette.logic"
 import { useEnvironmentLookups, useProjectLookups } from "./CommandPaletteLookups";
 import { ThreadCommandSubtitle } from "./ThreadCommandSubtitle";
 import {
+  OpenQuestionsBadge,
   ThreadRowLeadingStatus,
   ThreadRowTrailingStatus,
   ThreadSearchPullRequestNumber,
@@ -175,6 +176,7 @@ function useThreadActionItems(input: {
       renderLeadingContent: (thread) => <ThreadRowLeadingStatus thread={thread} />,
       renderTrailingContent: (thread) => (
         <>
+          <OpenQuestionsBadge count={thread.openQuestionCount ?? 0} />
           <PaletteThreadPullRequestNumber thread={thread} />
           <ThreadRowTrailingStatus thread={thread} />
         </>

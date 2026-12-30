@@ -89,6 +89,7 @@ import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
 import { Menu } from "../../components/ui/Menu";
 import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSymbol";
+import { OpenQuestionsBadge, openQuestionsLabel } from "./OpenQuestions";
 import { ThreadGroupIcon } from "./ThreadGroupEditSheet";
 import { ProjectFavicon } from "../../components/ProjectFavicon";
 import { groupIconFallbacks, sameProjects } from "@t3tools/client-runtime/state/project-grouping";
@@ -604,6 +605,7 @@ const ThreadListProjectFolderHeader = memo(function ThreadListProjectFolderHeade
   readonly collapsed: boolean;
   readonly hiddenCount: number;
   readonly dot: ProjectFolderDot | null;
+  readonly openQuestionCount: number;
   readonly disabled?: boolean;
   readonly pane?: "screen" | "sidebar";
   readonly onToggle: (folderKey: string) => void;
@@ -629,7 +631,11 @@ const ThreadListProjectFolderHeader = memo(function ThreadListProjectFolderHeade
   return (
     <View className={cn("mt-2 flex-row items-center", sidebarPane ? "pl-3 pr-1" : "pl-5 pr-3")}>
       <Pressable
-        accessibilityLabel={folderLabel}
+        accessibilityLabel={
+          props.openQuestionCount > 0
+            ? `${folderLabel}, ${openQuestionsLabel(gt, props.openQuestionCount)}`
+            : folderLabel
+        }
         accessibilityRole="button"
         accessibilityState={{ disabled: props.disabled, expanded: !props.collapsed }}
         className="min-h-10 flex-1 flex-row items-center gap-2 pr-2"
@@ -655,6 +661,7 @@ const ThreadListProjectFolderHeader = memo(function ThreadListProjectFolderHeade
         >
           {scope.title}
         </Text>
+        <OpenQuestionsBadge count={props.openQuestionCount} />
         {props.dot ? (
           <View className={cn("h-1.5 w-1.5 rounded-full", FOLDER_DOT_CLASS_NAME[props.dot])} />
         ) : null}
@@ -947,6 +954,7 @@ export const ThreadListGroupHeader = memo(function ThreadListGroupHeader(props: 
         other: part`${{ shown: countLabel }} threads`,
       },
     )}`,
+    ...(heading.openQuestionCount > 0 ? [openQuestionsLabel(gt, heading.openQuestionCount)] : []),
     ...(props.sharedWakeLabelText ? [props.sharedWakeLabelText] : []),
     ...(heading.pullRequestCount > 0 ? [gt`Pull requests: ${{ count: pullRequestLabel }}`] : []),
   ].join(", ");
@@ -1000,6 +1008,7 @@ export const ThreadListGroupHeader = memo(function ThreadListGroupHeader(props: 
           >
             {heading.group.name}
           </Text>
+          <OpenQuestionsBadge count={heading.openQuestionCount} />
           {heading.dot ? (
             <View className={cn("h-1.5 w-1.5 rounded-full", FOLDER_DOT_CLASS_NAME[heading.dot])} />
           ) : null}
@@ -1129,6 +1138,7 @@ export function renderThreadListProjectFolderRow(input: {
       collapsed={input.item.collapsed}
       hiddenCount={input.item.hiddenCount}
       dot={input.item.dot}
+      openQuestionCount={input.item.openQuestionCount}
       disabled={input.item.disabled}
       onToggle={input.onToggle}
       targetProject={targetProject}
@@ -1689,10 +1699,14 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     },
     m,
   );
-  const rowAccessibilityLabel =
-    hostPressure === null
-      ? baseAccessibilityLabel
-      : `${baseAccessibilityLabel}, ${hostPressure.title}`;
+  const openQuestions = thread.openQuestionCount ?? 0;
+  const rowAccessibilityLabel = [
+    baseAccessibilityLabel,
+    openQuestions > 0 ? openQuestionsLabel(gt, openQuestions) : null,
+    hostPressure?.title,
+  ]
+    .filter(Boolean)
+    .join(", ");
 
   const visitThread = useAtomCommand(threadEnvironment.visit, { reportFailure: false });
   const markThreadUnread = useAtomCommand(threadEnvironment.markUnread, { reportFailure: false });
@@ -2427,7 +2441,9 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
   };
   const showsError =
     (rawStatus === "failed" || rawStatus === "limited") && Boolean(thread.runtime?.lastError);
-  const hasTopTrailing = Boolean(props.hasQueuedMessages || pinnedRow || hostPressure);
+  const hasTopTrailing = Boolean(
+    openQuestions > 0 || props.hasQueuedMessages || pinnedRow || hostPressure,
+  );
   const statusNode = pendingSync ? (
     <Text className={cn("text-xs", rowItemContent.tone.time)}>{pendingLabel}</Text>
   ) : showsWoke ? (
@@ -2518,6 +2534,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
       topTrailing={
         hasTopTrailing ? (
           <>
+            <OpenQuestionsBadge count={openQuestions} selected={selected} />
             {props.hasQueuedMessages ? <QueuedMessageIcon selected={selected} /> : null}
             {pinnedRow ? (
               <SymbolView
@@ -2790,6 +2807,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
               />
             ) : null}
           </View>
+          <OpenQuestionsBadge count={openQuestions} selected={selected} />
           {pinnedRow ? (
             <SymbolView
               name="pin"

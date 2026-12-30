@@ -21,6 +21,13 @@ import {
   PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
 } from "@t3tools/contracts/chatAttachment";
 import type { GuestShareListResult } from "@t3tools/contracts/guestShare";
+import {
+  type OpenQuestion,
+  openQuestionCount,
+  openQuestionItemId,
+  type ThreadOpenQuestions,
+} from "@t3tools/contracts/openQuestion";
+import { OPEN_QUESTION_TOOL_NAME } from "@t3tools/shared/toolOutput";
 import { threadIssueKeysEqual } from "@t3tools/contracts/issue";
 import { managedRuntimeModeCeilingMessage } from "@t3tools/contracts/managedPolicy";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
@@ -297,6 +304,11 @@ import {
 import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
 import { makeProviderFailure } from "@t3tools/provider-core/server/failure";
 import * as RunExecutionService from "./RunExecutionService.ts";
+import {
+  decideOpenQuestionAnswers,
+  decideOpenQuestionChange,
+  decideOpenQuestionDismiss,
+} from "./OpenQuestionDecider.ts";
 import { makeInterruptResultTurnItem } from "./runInterruptResult.ts";
 import { BackgroundCompactions } from "./BackgroundCompactionService.ts";
 import { ProviderSessionManagerV2 } from "./ProviderSessionManager.ts";
@@ -1049,6 +1061,9 @@ function commandThreadId(command: OrchestrationV2ServerCommand): ThreadId {
     case "runtime-request.respond":
     case "runtime-request.delivery.fail":
     case "thread.user-input.dismiss":
+    case "thread.open-questions.answer":
+    case "thread.open-questions.dismiss":
+    case "open_question.record":
     case "checkpoint.rollback":
     case "checkpoint.rollback.fail":
     case "thread.background-work.settle":
@@ -8518,6 +8533,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     readonly senderThreadId?: OrchestrationV2ConversationMessage["senderThreadId"];
     readonly linkedSender?: OrchestrationV2ConversationMessage["linkedSender"];
     readonly idleCompaction?: OrchestrationV2ConversationMessage["idleCompaction"];
+    readonly keepsSecretRequests?: boolean;
     readonly delegatedCompletion?: OrchestrationV2ConversationMessage["delegatedCompletion"];
     readonly askingProviderThreadId?: OrchestrationV2ConversationMessage["askingProviderThreadId"];
     readonly notification?: OrchestrationV2ConversationMessage["notification"];
@@ -8824,7 +8840,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       if (
         steerCarriesSelection &&
         input.createdBy === "user" &&
-        input.scheduledTaskId === undefined
+        input.scheduledTaskId === undefined &&
+        input.keepsSecretRequests !== true
       ) {
         yield* dismissPendingSecretRequests({
           command: input.command,
@@ -9423,6 +9440,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     effects: Ref.Ref<Array<PendingOrchestrationEffectV2>>,
     options?: {
       readonly preserveQueueHold?: boolean;
+      /** The message is not about what the run is doing now, so a card it waits on stays open. */
+      readonly keepsSecretRequests?: boolean;
       /** The message creates its thread, which may start snoozed with its group. */
       readonly createsThread?: boolean;
       readonly askingProviderThreadId?: ProviderThreadId | undefined;
@@ -10451,6 +10470,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
               modelSelection),
         delegatedCompletion,
         askingProviderThreadId,
+        keepsSecretRequests: options?.keepsSecretRequests === true,
         ...(notification === undefined ? {} : { notification }),
         targetRunId: dispatchMode.targetRunId,
         messageId: command.messageId,
@@ -15393,6 +15413,216 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         },
         events,
         effects,
+      );
+    },
+  );
+
+  const emitOpenQuestions = Effect.fnUntraced(function* (
+    command: OrchestrationV2ServerCommand,
+    events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
+    thread: OrchestrationV2AppThread,
+    openQuestions: ThreadOpenQuestions,
+    now: DateTime.Utc,
+    /** A question asked while the thread is snoozed brings it back, like any other question. */
+    wakes: boolean,
+  ) {
+    const woke = wakes && thread.snoozedUntil != null;
+    yield* emit(
+      events,
+      command,
+    )({
+      type: woke ? "thread.unsnoozed" : "thread.metadata-updated",
+      threadId: thread.id,
+      providerInstanceId: thread.providerInstanceId,
+      occurredAt: now,
+      payload: {
+        ...thread,
+        openQuestions,
+        ...(woke ? { snoozedUntil: null, snoozedAt: null } : {}),
+        updatedAt: now,
+      },
+    });
+  });
+
+  /**
+   * Shows the question in the conversation as the agent's words, under an id clients can derive, so
+   * the list can link back to it. The tool's own result cannot do that: some providers drop it.
+   */
+  const emitOpenQuestionItem = Effect.fnUntraced(function* (
+    command: OrchestrationV2ServerCommand,
+    events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
+    thread: OrchestrationV2AppThread,
+    question: OpenQuestion,
+    now: DateTime.Utc,
+  ) {
+    const run =
+      question.runId === null
+        ? undefined
+        : (yield* projectionStore
+            .getThreadRecords(thread.id, ["runs"], { runIds: [question.runId] })
+            .pipe(mapDispatchError(command))).runs[0];
+    const attemptIds = run?.activeAttemptId == null ? [] : [run.activeAttemptId];
+    const { providerTurns } = yield* projectionStore
+      .getThreadRecords(thread.id, ["providerTurns"], { providerTurnAttemptIds: attemptIds })
+      .pipe(mapDispatchError(command));
+    yield* emit(
+      events,
+      command,
+    )({
+      type: "turn-item.updated",
+      threadId: thread.id,
+      ...(run === undefined ? {} : { runId: run.id }),
+      ...(run?.rootNodeId == null ? {} : { nodeId: run.rootNodeId }),
+      providerInstanceId: thread.providerInstanceId,
+      occurredAt: now,
+      payload: {
+        id: openQuestionItemId(thread.id, question.id),
+        threadId: thread.id,
+        runId: run?.id ?? null,
+        nodeId: run?.rootNodeId ?? null,
+        providerThreadId: run?.providerThreadId ?? null,
+        providerTurnId:
+          run === undefined
+            ? null
+            : (providerTurnForRun({ providerTurns, attempts: [] }, run)?.id ?? null),
+        nativeItemRef: null,
+        parentItemId: null,
+        ordinal: yield* nextTurnItemOrdinal({ thread }),
+        status: "completed",
+        title: question.topic,
+        startedAt: now,
+        completedAt: now,
+        updatedAt: now,
+        type: "dynamic_tool",
+        toolName: `t3-code.${OPEN_QUESTION_TOOL_NAME}`,
+        input: { topic: question.topic },
+        output: { sentMessage: `**${question.topic}**\n\n${question.question}` },
+      },
+    });
+  });
+
+  const dispatchOpenQuestionChange = Effect.fn("Orchestrator.dispatchOpenQuestionChange")(
+    function* (
+      command: Extract<
+        OrchestrationV2ServerCommand,
+        { readonly type: "open_question.record" | "thread.open-questions.dismiss" }
+      >,
+      events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
+    ) {
+      const thread = yield* projectionStore
+        .getThread(command.threadId)
+        .pipe(mapDispatchError(command));
+      yield* refuseMovedThread(command, thread.handoff);
+      const now = yield* DateTime.now;
+      const asks = command.type === "open_question.record" && command.change.type === "ask";
+      const decided =
+        thread.archivedAt !== null || thread.deletedAt !== null
+          ? Result.fail("This thread is archived.")
+          : asks && isDelegatedAppThread(thread)
+            ? Result.fail(
+                "The user does not follow this delegated thread. Put the question in your final reply, so the agent that gave you the task can ask it.",
+              )
+            : command.type === "open_question.record"
+              ? decideOpenQuestionChange({
+                  current: thread.openQuestions,
+                  change: command.change,
+                  runId: command.runId,
+                  now,
+                })
+              : decideOpenQuestionDismiss(thread.openQuestions, command.questionId);
+      if (Result.isFailure(decided)) {
+        return yield* new OrchestratorDispatchError({
+          commandId: command.commandId,
+          commandType: command.type,
+          cause: decided.failure,
+        });
+      }
+      yield* emitOpenQuestions(command, events, thread, decided.success, now, asks);
+      const question = asks ? decided.success.items.at(-1) : undefined;
+      if (question !== undefined) {
+        yield* emitOpenQuestionItem(command, events, thread, question, now);
+      }
+    },
+  );
+
+  /** Reaches the agent mid-turn where its provider can take it, as an async question's answer does. */
+  const answerDispatchMode = Effect.fnUntraced(function* (
+    command: Pick<OrchestrationV2Command, "commandId" | "type"> & { readonly threadId: ThreadId },
+  ) {
+    const { run, providerThread, providerTurn } = yield* projectionStore
+      .getRunningTurnContext(command.threadId)
+      .pipe(mapDispatchError(command));
+    const session =
+      run && providerTurn && providerThread?.providerSessionId
+        ? yield* providerSessions
+            .get(providerThread.providerSessionId)
+            .pipe(mapDispatchError(command))
+        : Option.none();
+    return run &&
+      Option.isSome(session) &&
+      session.value.providerSession.capabilities.turns.supportsActiveSteering
+      ? { type: "steer_active" as const, targetRunId: run.id }
+      : { type: "queue_after_active" as const };
+  });
+
+  const dispatchOpenQuestionsAnswer = Effect.fn("Orchestrator.dispatchOpenQuestionsAnswer")(
+    function* (
+      command: Extract<OrchestrationV2Command, { readonly type: "thread.open-questions.answer" }>,
+      events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
+      effects: Ref.Ref<Array<PendingOrchestrationEffectV2>>,
+    ) {
+      const thread = yield* projectionStore
+        .getThread(command.threadId)
+        .pipe(mapDispatchError(command));
+      yield* refuseMovedThread(command, thread.handoff);
+      const reject = (cause: string) =>
+        new OrchestratorDispatchError({
+          commandId: command.commandId,
+          commandType: command.type,
+          cause,
+        });
+      if (thread.archivedAt !== null || thread.deletedAt !== null) {
+        return yield* reject("This thread is archived.");
+      }
+      const settings = yield* serverSettings.getSettings.pipe(Effect.orDie);
+      if (
+        !resolveProjectProviderInstanceEnabled(
+          settings,
+          thread.projectId,
+          thread.providerInstanceId,
+        )
+      ) {
+        return yield* reject("The provider for this project is disabled.");
+      }
+      const decided = decideOpenQuestionAnswers({
+        current: thread.openQuestions,
+        answers: command.answers,
+      });
+      if (Result.isFailure(decided)) return yield* reject(decided.failure);
+      // Emitted first, so `dispatchMessage`, which reads pending events, keeps the shorter list.
+      yield* emitOpenQuestions(
+        command,
+        events,
+        thread,
+        decided.success.next,
+        yield* DateTime.now,
+        false,
+      );
+      yield* dispatchMessage(
+        {
+          type: "message.dispatch",
+          commandId: command.commandId,
+          threadId: command.threadId,
+          messageId: MessageId.make(`open-question-answers:${command.commandId}`),
+          text: decided.success.text,
+          attachments: [],
+          createdBy: "user",
+          creationSource: command.creationSource ?? "server",
+          dispatchMode: yield* answerDispatchMode(command),
+        },
+        events,
+        effects,
+        { preserveQueueHold: true, keepsSecretRequests: true },
       );
     },
   );
@@ -20673,6 +20903,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             (command.settledAt === undefined ||
               thread.snoozedUntil == null ||
               DateTime.isLessThanOrEqualTo(thread.snoozedUntil, yield* DateTime.now))) ||
+          openQuestionCount(thread) > 0 ||
           DateTime.toEpochMillis(thread.updatedAt) > DateTime.toEpochMillis(command.snapshotAt)
         ) {
           return yield* new OrchestratorDispatchError({
@@ -21040,6 +21271,13 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         break;
       case "thread.user-input.dismiss":
         yield* dispatchThreadUserInputDismiss(command, events, effects);
+        break;
+      case "thread.open-questions.answer":
+        yield* dispatchOpenQuestionsAnswer(command, events, effects);
+        break;
+      case "thread.open-questions.dismiss":
+      case "open_question.record":
+        yield* dispatchOpenQuestionChange(command, events);
         break;
       case "subagent.stop":
         yield* dispatchSubagentStop(command, events, effects);

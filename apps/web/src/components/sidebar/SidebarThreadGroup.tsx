@@ -1,4 +1,6 @@
+import { OpenQuestionsBadge } from "../ThreadStatusIndicators";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { openQuestionTotal } from "@t3tools/client-runtime/state/open-questions";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import {
   threadGroupPinnable,
@@ -413,6 +415,7 @@ export function SidebarThreadGroup(props: {
         >
           {group.name}
         </SharedTooltipTrigger>
+        {collapsed ? <OpenQuestionsBadge count={openQuestionTotal(members)} /> : null}
         {sharedWake ? (
           <span className="flex shrink-0 items-center gap-1 text-xs font-normal text-info-foreground">
             <ClockIcon className="size-3" />

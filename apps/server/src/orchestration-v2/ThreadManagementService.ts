@@ -172,6 +172,8 @@ export function withCreationProvenance(
     case "thread.merge_back":
     case "delegated_task.request":
       return { ...command, ...provenance };
+    case "thread.open-questions.answer":
+      return { ...command, creationSource: provenance.creationSource };
     default:
       return command;
   }

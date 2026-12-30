@@ -48,6 +48,7 @@ import { ThreadAgentsScreen } from "../features/thread/ThreadAgentsScreen.tsx";
 import { ThreadBackgroundWorkScreen } from "../features/thread/ThreadBackgroundWorkScreen.tsx";
 import { NativeChildWorkSheet } from "../features/thread/NativeChildWorkSheet.tsx";
 import { ThreadGuestShareScreen } from "../features/thread/ThreadGuestShareScreen.tsx";
+import { OpenQuestionsScreen } from "../features/thread/OpenQuestions.tsx";
 import { ThreadHandoffSheet } from "../features/thread/ThreadHandoffSheet.tsx";
 import { ThreadPullRequestsScreen } from "../features/thread/ThreadPullRequestsScreen.tsx";
 import { ThreadScreen } from "../features/thread/ThreadScreen.tsx";
@@ -276,6 +277,11 @@ export function detailScreens(m: MessageResolver) {
         name="ThreadAgents"
         component={ThreadAgentsScreen}
         options={{ title: m(msg("Agents")) }}
+      />
+      <DetailStack.Screen
+        name="OpenQuestions"
+        component={OpenQuestionsScreen}
+        options={{ title: m(msg("Open questions")) }}
       />
       <DetailStack.Screen
         name="ThreadBackgroundWork"

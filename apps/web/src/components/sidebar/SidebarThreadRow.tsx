@@ -3,7 +3,11 @@ import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import { asLaunchingThread } from "@t3tools/client-runtime/state/thread-inbox";
 import { ThreadHoverCard, ThreadHoverCardTrigger } from "../ThreadHoverCard";
-import { ThreadTerminalStatusButton } from "../ThreadStatusIndicators";
+import {
+  OpenQuestionsBadge,
+  openQuestionsLabel,
+  ThreadTerminalStatusButton,
+} from "../ThreadStatusIndicators";
 import { discardComposerDraft } from "../../lib/discardComposerDraft";
 import { formatWorktreePathForDisplay } from "../../worktreeCleanup";
 import { contextMenuSourceOf } from "../../contextMenuSource";
@@ -1415,9 +1419,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       </span>
     ) : null;
 
+  const openQuestions = thread.openQuestionCount ?? 0;
   const accessibility = resolveSidebarRowAccessibility({
     title: thread.title,
     statusLabel: pendingSync ? gt`Pending` : (topStatus?.label ?? null),
+    openQuestionsLabel: openQuestions > 0 ? openQuestionsLabel(gt, openQuestions) : null,
     projectDisplayName: props.projectDisplayName,
     isActive: props.isActive,
   });
@@ -1796,6 +1802,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         return (
           <>
             {title}
+            <OpenQuestionsBadge count={openQuestions} />
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">
                 <T>Regenerating title</T>
@@ -2064,6 +2071,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {outline && shows("projectIcon") ? projectFavicon : null}
             {draftIndicator}
             {title}
+            <OpenQuestionsBadge count={openQuestions} />
             {outline ? (
               // The title keeps most of the line: a long machine name truncates first.
               <span className="flex max-w-[40%] min-w-0 items-center gap-1.5">
@@ -2459,9 +2467,12 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
   const thread =
     useQuietThreadShell(scopeThreadRef(props.thread.environmentId, props.thread.id)) ??
     props.thread;
+  const gt = useGT();
+  const openQuestions = thread.openQuestionCount ?? 0;
   const accessibility = resolveSidebarRowAccessibility({
     title: thread.title,
     statusLabel: null,
+    openQuestionsLabel: openQuestions > 0 ? openQuestionsLabel(gt, openQuestions) : null,
     projectDisplayName: props.projectDisplayName,
     isActive: props.isRouteActive,
   });
@@ -2632,6 +2643,7 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
                 <ActivityShimmerOverlay className="truncate">{thread.title}</ActivityShimmerOverlay>
               ) : null}
             </span>
+            <OpenQuestionsBadge count={openQuestions} />
             <span id={`${props.resultId}-pr`} className="contents">
               <ThreadSearchPullRequestNumber
                 thread={thread}

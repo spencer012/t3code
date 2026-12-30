@@ -159,10 +159,11 @@ describe("returning unsent answers", () => {
 describe("displacedCustomAnswer", () => {
   const question = { id: "color", options: [{ label: "Red" }, { label: "Green" }] };
 
-  it("hands back typed text an option replaced", () => {
-    const draft = { customAnswer: "Neither. Use a deep teal gradient. " };
+  it("hands back nothing for a picked option, which keeps the typed text beside it", () => {
+    const draft = { customAnswer: "Use a deep teal gradient. " };
     const next = togglePendingUserInputOptionSelection(question, draft, "Green");
-    expect(displacedCustomAnswer(draft, next)).toBe("Neither. Use a deep teal gradient.");
+    expect(next).toEqual({ ...draft, selectedOptionValues: ["Green"] });
+    expect(displacedCustomAnswer(draft, next)).toBe("");
   });
 
   it("hands back nothing when the option was not taken or nothing was typed", () => {

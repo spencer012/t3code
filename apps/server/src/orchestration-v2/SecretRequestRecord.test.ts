@@ -499,3 +499,70 @@ it.effect(
       yield* orchestrator.awaitActiveSteerDelivery(interrupted.threadId);
     }).pipe(Effect.provide(layerTest)),
 );
+
+it.effect("open question answers steer the running turn as one user message", () =>
+  Effect.gen(function* () {
+    const orchestrator = yield* Orchestrator.OrchestratorV2;
+    const seeded = yield* seedRunningTurn("open-question-steer", true);
+    const card = TurnItemId.make("turn-item:secret:open-question");
+    yield* seeded.record("open:open-question", seeded.rootNodeId, card);
+    // A background agent asks without a run of its own.
+    for (const topic of ["Name", "Port", "Color"]) {
+      yield* orchestrator.dispatch({
+        type: "open_question.record",
+        commandId: CommandId.make(`open-question-steer:${topic}`),
+        threadId: seeded.threadId,
+        runId: topic === "Color" ? null : seeded.runId,
+        change: {
+          type: "ask",
+          content: {
+            topic,
+            question: `Which ${topic.toLowerCase()}?`,
+            context: "Nothing waits on this.",
+            options: [],
+            multiSelect: false,
+            recommended: null,
+          },
+        },
+      });
+    }
+    yield* orchestrator.dispatch({
+      type: "thread.open-questions.answer",
+      commandId: CommandId.make("open-question-steer:answer"),
+      threadId: seeded.threadId,
+      answers: [
+        { questionId: "q2", revision: 1, answer: "3000" },
+        { questionId: "q1", revision: 1, answer: "You decide" },
+      ],
+      creationSource: "web",
+    });
+    // The answers are not about the secret the run waits on, so its card stays.
+    assert.equal((yield* seeded.readCard(card))?.secretStatus, "pending");
+    const after = yield* orchestrator.getThreadProjection(seeded.threadId);
+    assert.deepEqual(
+      after.thread.openQuestions?.items.map((item) => item.topic),
+      ["Color"],
+    );
+    // All three stand in the running turn's range, in the order they were asked.
+    const base = after.runs[0]!.ordinal * 1_000_000;
+    const asked = after.turnItems.filter((item) => item.type === "dynamic_tool");
+    assert.deepEqual(
+      asked.map((item) => [item.title, item.ordinal > base, item.providerTurnId]),
+      [
+        ["Name", true, seeded.turnId],
+        ["Port", true, seeded.turnId],
+        ["Color", true, null],
+      ],
+    );
+    const answers = after.messages.filter((message) => message.role === "user");
+    assert.deepEqual(
+      answers.map(({ text, runId }) => ({ text, runId })),
+      [
+        {
+          text: "Answers to your open questions:\n\nPort: Which port?\n3000\n\nName: Which name?\nYou decide",
+          runId: seeded.runId,
+        },
+      ],
+    );
+  }).pipe(Effect.provide(Layer.fresh(layerTest))),
+);

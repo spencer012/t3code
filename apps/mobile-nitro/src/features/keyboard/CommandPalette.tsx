@@ -88,6 +88,7 @@ import { ProjectFavicon } from "../../ui/ProjectFavicon.tsx";
 import { useBottomInset } from "../../ui/bottomInsets.ts";
 import { useSafeArea } from "../../ui/safeArea.ts";
 import { useTheme } from "../../ui/theme.ts";
+import { OpenQuestionsBadge } from "../thread/OpenQuestions.tsx";
 import { useCanMoveThreadWorkspace } from "../thread/useThreadWorkspace.ts";
 import { startTriage } from "../triage/useStartTriage.ts";
 import {
@@ -226,6 +227,7 @@ function PaletteRowView(props: PaletteListRow["item"]) {
             >
               {item.title}
             </Text>
+            <OpenQuestionsBadge count={item.openQuestionCount ?? 0} />
           </View>
           {detail ? (
             <View layout={{ paddingLeft: 40 }}>
@@ -648,6 +650,7 @@ function OpenCommandPaletteContent() {
         key: scopedKey(thread.environmentId, thread.id),
         kind: "thread",
         title: thread.title || m(msg("Untitled thread")),
+        openQuestionCount: thread.openQuestionCount ?? 0,
         // First-strong isolates keep right-to-left names from reordering across the dot.
         detail: [project?.title, environment]
           .filter(Boolean)
@@ -834,6 +837,7 @@ function OpenCommandPaletteContent() {
           item: (left, right) =>
             left.data.item.key === right.data.item.key &&
             left.data.item.title === right.data.item.title &&
+            left.data.item.openQuestionCount === right.data.item.openQuestionCount &&
             left.data.index === right.data.index &&
             left.data.selected === right.data.selected &&
             left.data.detail === right.data.detail,

@@ -27,6 +27,7 @@ import { mSource, msg, type M } from "gt-i18n";
 
 import { formatCompactRelativeElapsed, relativeTimeElapsedMs } from "../relativeTime.ts";
 import { resolveThreadProviderStack, type EnvironmentThreadShell } from "./models.ts";
+import { openQuestionTotal } from "./openQuestions.ts";
 import { createInboxReturnTracker } from "./threadInbox.ts";
 import { canMarkThreadUnread } from "./threadSelection.ts";
 import { threadLimitRecoveryOwnsSnooze } from "./threadExecution.ts";
@@ -510,6 +511,8 @@ export interface ThreadListProjectFolder {
   readonly rowCount: number;
   readonly hiddenCount: number;
   readonly dot: ProjectFolderDot | null;
+  /** Open questions in the hidden threads. */
+  readonly openQuestionCount: number;
   readonly canShowLess: boolean;
 }
 
@@ -584,6 +587,7 @@ function buildProjectFolderSections(input: {
       rowCount: shown.length,
       hiddenCount: hiddenThreads.length,
       dot: resolveProjectFolderDot(hiddenThreads),
+      openQuestionCount: openQuestionTotal(hiddenThreads),
       canShowLess: showAll && hidden.length > 0,
     });
     visibleThreads.push(...shown);
@@ -604,6 +608,8 @@ export interface ThreadListGroupHeading {
   readonly active: boolean;
   /** Only while collapsed: the most urgent state among the group's threads. */
   readonly dot: ProjectFolderDot | null;
+  /** Only while collapsed: open questions in the group's threads. */
+  readonly openQuestionCount: number;
   readonly pullRequestCount: number;
   /** Every thread under a Snoozed heading wakes at this time. */
   readonly sharedWakeAt: string | null;
@@ -723,6 +729,7 @@ export function threadGroupHeadingsEqual(a: ThreadListGroupHeading, b: ThreadLis
     a.collapsed === b.collapsed &&
     a.active === b.active &&
     a.dot === b.dot &&
+    a.openQuestionCount === b.openQuestionCount &&
     a.pullRequestCount === b.pullRequestCount &&
     a.sharedWakeAt === b.sharedWakeAt &&
     a.environmentIds.join("\n") === b.environmentIds.join("\n") &&
@@ -787,6 +794,7 @@ function layoutThreadGroupSection(input: {
           collapsed,
           active: selected !== undefined,
           dot: collapsed ? resolveProjectFolderDot(members) : null,
+          openQuestionCount: collapsed ? openQuestionTotal(members) : 0,
           pullRequestCount: threadGroupPullRequestCount(members),
           sharedWakeAt:
             section === "snoozed" && members.every((member) => member.snoozedUntil === wake)
@@ -899,6 +907,7 @@ export interface ThreadListProjectFolderListItem {
   readonly collapsed: boolean;
   readonly hiddenCount: number;
   readonly dot: ProjectFolderDot | null;
+  readonly openQuestionCount: number;
   readonly disabled: boolean;
 }
 
@@ -935,6 +944,7 @@ function spliceProjectFolderListItems<Item>(
       collapsed: folder.collapsed,
       hiddenCount: folder.hiddenCount,
       dot: folder.dot,
+      openQuestionCount: folder.openQuestionCount,
       disabled: shelfDisabled,
     });
     out.push(...threadItems.slice(folder.startIndex, folder.startIndex + folder.rowCount));
@@ -962,6 +972,7 @@ function projectFolderListItemsAreEqual(
       prev.collapsed === item.collapsed &&
       prev.hiddenCount === item.hiddenCount &&
       prev.dot === item.dot &&
+      prev.openQuestionCount === item.openQuestionCount &&
       prev.disabled === item.disabled
     );
   }

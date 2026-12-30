@@ -92,6 +92,14 @@ import {
   RuntimeMode,
 } from "./providerPolicy.ts";
 import { ProviderDriverKind, ProviderInstanceId } from "./providerInstance.ts";
+import {
+  OpenQuestionAnswer,
+  OpenQuestionChange,
+  OpenQuestionId,
+  OPEN_QUESTIONS_MAX,
+  ThreadOpenQuestions,
+  ThreadOpenQuestionsJson,
+} from "./openQuestion.ts";
 import { OrchestrationProjectShell } from "./orchestrationProject.ts";
 import { PROJECT_TRACKED_FOLDERS_MAX, ProjectIconOverride } from "./project.ts";
 import {
@@ -679,6 +687,8 @@ export const OrchestrationV2AppThread = Schema.Struct({
   snoozedAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   lastSnoozeWakeAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   limitRecovery: Schema.optional(Schema.NullOr(OrchestrationV2LimitRecovery)),
+  /** Questions agents left for the user without waiting on them. */
+  openQuestions: Schema.optional(Schema.NullOr(ThreadOpenQuestions)),
   guestShare: Schema.optional(Schema.NullOr(ThreadGuestShare)),
   pinnedAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   autoSettleDisabledAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
@@ -2932,6 +2942,8 @@ export const OrchestrationV2ThreadShell = Schema.Struct({
   pendingRuntimeRequest: Schema.NullOr(OrchestrationV2PendingRuntimeRequestSummary),
   /** Guest messages waiting for the owner to send or dismiss. Absent from older servers. */
   pendingGuestMessageCount: Schema.optional(NonNegativeInt),
+  /** Questions the user can answer any time. Independent of `status`; absent from older servers. */
+  openQuestionCount: Schema.optional(NonNegativeInt),
   latestVisibleMessage: Schema.NullOr(OrchestrationV2LatestVisibleMessageSummary),
   latestUserMessageAt: Schema.NullOr(Schema.DateTimeUtc),
   /** Excludes wakes and agent messages that advance latestUserMessageAt through the user role. */
@@ -3040,6 +3052,7 @@ export const OrchestrationV2ThreadShellPatch = Schema.Struct({
     OrchestrationV2ThreadShell.fields.pendingRuntimeRequest,
   ),
   pendingGuestMessageCount: OrchestrationV2ThreadShell.fields.pendingGuestMessageCount,
+  openQuestionCount: OrchestrationV2ThreadShell.fields.openQuestionCount,
   latestVisibleMessage: Schema.optionalKey(OrchestrationV2ThreadShell.fields.latestVisibleMessage),
   latestUserMessageAt: Schema.optionalKey(OrchestrationV2ThreadShell.fields.latestUserMessageAt),
   latestUserAuthoredMessageAt: OrchestrationV2ThreadShell.fields.latestUserAuthoredMessageAt,
@@ -3305,6 +3318,7 @@ export const OrchestrationV2AppThreadJson = OrchestrationV2AppThread.mapFields((
   autoSettleDisabledAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtcFromString)),
   activeOrderAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtcFromString)),
   lastResultAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtcFromString)),
+  openQuestions: Schema.optional(Schema.NullOr(ThreadOpenQuestionsJson)),
   lastVisitedAt: Schema.NullOr(Schema.DateTimeUtcFromString).pipe(
     Schema.withDecodingDefault(Effect.succeed(null)),
   ),
@@ -4230,6 +4244,20 @@ export const OrchestrationV2Command = Schema.Union([
     threadId: ThreadId,
     requestId: RuntimeRequestId,
   }),
+  /** Closes the answered questions and sends their answers to the agent as one message. */
+  Schema.Struct({
+    type: Schema.Literal("thread.open-questions.answer"),
+    commandId: CommandId,
+    threadId: ThreadId,
+    answers: Schema.NonEmptyArray(OpenQuestionAnswer).check(Schema.isMaxLength(OPEN_QUESTIONS_MAX)),
+    creationSource: Schema.optional(OrchestrationV2CreationSource),
+  }),
+  Schema.Struct({
+    type: Schema.Literal("thread.open-questions.dismiss"),
+    commandId: CommandId,
+    threadId: ThreadId,
+    questionId: OpenQuestionId,
+  }),
   Schema.Struct({
     type: Schema.Literal("checkpoint.rollback"),
     restoreFiles: Schema.optional(Schema.Boolean),
@@ -4655,6 +4683,13 @@ const OrchestrationV2InternalCommand = Schema.Union([
         notification: OrchestrationV2Notification,
       }),
     ),
+  }),
+  Schema.Struct({
+    type: Schema.Literal("open_question.record"),
+    commandId: CommandId,
+    threadId: ThreadId,
+    runId: Schema.NullOr(RunId),
+    change: OpenQuestionChange,
   }),
   Schema.Struct({
     type: Schema.Literal("saved_connection_request.record"),

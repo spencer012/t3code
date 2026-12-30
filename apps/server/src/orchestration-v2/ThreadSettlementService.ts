@@ -271,6 +271,8 @@ export function isAutoSettlementCandidate(
   if (thread.hasUnseenPermissionDenial === true && !isDelegatedAppThread(thread)) return false;
   // A guest is waiting on the owner; settling would hide the Request.
   if ((thread.pendingGuestMessageCount ?? 0) > 0) return false;
+  // Questions left for the user must not leave the list before they are answered.
+  if ((thread.openQuestionCount ?? 0) > 0) return false;
   if (thread.activityRunStatus != null) return false;
   const pendingTasks = thread.pendingBackgroundTasks ?? [];
   if (backgroundWorkHoldsCompletion(pendingTasks)) return false;

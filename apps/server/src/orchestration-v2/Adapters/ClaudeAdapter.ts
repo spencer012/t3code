@@ -6,6 +6,7 @@ import {
   mcpToolResultOutput,
   readToolOutputImage,
   toolOutputImages,
+  OPEN_QUESTION_TOOL_NAME,
   SEND_TO_USER_TOOL_NAME,
 } from "@t3tools/shared/toolOutput";
 import { makeProviderTextDeltaCoalescer } from "./ProviderTextDeltaCoalescer.ts";
@@ -3474,6 +3475,7 @@ export const CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS: ReadonlyArray<string> = [
   "mcp__t3-code__html_preview",
   "mcp__t3-code__html_render",
   "mcp__t3-code__send_to_user",
+  "mcp__t3-code__t3_open_question",
   "mcp__t3-code__t3_submit_output",
 ];
 
@@ -7202,6 +7204,7 @@ const CLAUDE_BOOKKEEPING_TOOL_NAMES = new Set([
   "ToolSearch",
   "SendUserMessage",
   `mcp__t3-code__${SEND_TO_USER_TOOL_NAME}`,
+  `mcp__t3-code__${OPEN_QUESTION_TOOL_NAME}`,
 ]);
 // A forked skill's or stopped agent's notification summary only repeats its title.
 function claudeNotificationResult(

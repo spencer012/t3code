@@ -93,6 +93,7 @@ import { ProjectFavicon } from "../../ui/ProjectFavicon.tsx";
 import { type Theme, useTheme } from "../../ui/theme.ts";
 import { alert, chooseOption, copyText } from "../../ui/uikit.ts";
 import { ProviderIcon, ProviderInstanceIcon } from "../modelPicker/ProviderIcon.tsx";
+import { OpenQuestionsBadge } from "../thread/OpenQuestions.tsx";
 import {
   ThreadHostPressureIcon,
   type ThreadHostPressureNote,
@@ -563,6 +564,7 @@ function preloadRowIcons(theme: Theme, tone: ThreadRowTone) {
     { name: "alarm.fill", size: 13, color: tone.status ?? theme.working },
     { name: "alarm", size: 12, color: tone.status === null ? theme.working : tone.muted },
     { name: "exclamationmark.triangle", size: 11, color: attention },
+    { name: "questionmark.bubble", size: 12, color: tone.status ?? theme.working },
     { name: "tray.and.arrow.up", size: 12, color: tone.muted },
     { name: "pin", size: 11, color: tone.muted },
     ...[theme.muted, theme.online, theme.closed, theme.merged].map((color) => ({
@@ -854,6 +856,7 @@ export function threadCardLines(props: ThreadCardProps, theme: Theme, m: Message
   const fadeOpacity = card.fade ? FADE_OPACITY : 1;
   const fadeStyle = card.fade ? OPACITY_DIM_STYLE : OPACITY_FULL_STYLE;
   const hostPressure = live?.hostPressure ?? null;
+  const openQuestions = thread.openQuestionCount ?? 0;
   const project = context.project;
   const tone = props.tone ?? themeRowStyles(theme).screenTone;
   const statusColor =
@@ -942,8 +945,9 @@ export function threadCardLines(props: ThreadCardProps, theme: Theme, m: Message
         ) : undefined
       }
       topTrailing={
-        props.hasQueuedMessages || props.pinned || hostPressure !== null ? (
+        openQuestions > 0 || props.hasQueuedMessages || props.pinned || hostPressure !== null ? (
           <>
+            <OpenQuestionsBadge count={openQuestions} color={tone.status} opacity={fadeOpacity} />
             {props.hasQueuedMessages ? (
               <Icon name="tray.and.arrow.up" size={12} color={tone.muted} opacity={fadeOpacity} />
             ) : null}
@@ -1101,6 +1105,11 @@ function defaultThreadCard(
           </View>
         )}
         <View layout={STATUS_CLUSTER_LAYOUT}>
+          <OpenQuestionsBadge
+            count={thread.openQuestionCount ?? 0}
+            color={tone.status}
+            opacity={fadeOpacity}
+          />
           {props.hasQueuedMessages ? (
             <Icon name="tray.and.arrow.up" size={12} color={tone.muted} opacity={fadeOpacity} />
           ) : null}
@@ -1817,6 +1826,7 @@ function ThreadListRowView(props: ThreadRowData) {
             />
           )}
         </View>
+        <OpenQuestionsBadge count={thread.openQuestionCount ?? 0} color={tone.status} />
         {hostPressure === null ? null : (
           <ThreadHostPressureIcon
             note={hostPressure}

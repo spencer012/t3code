@@ -25,6 +25,10 @@ Find queued messages below the conversation or above the mobile composer. **Edit
 
 After a stop or restart, choose **Resume** in an empty composer to release paused messages. Mobile queues offline and resumes uploads on reconnect.
 
+## Open questions
+
+An agent can leave a question without stopping. It appears in the **open questions** row above the message box, and a question mark with a count shows on the thread in every thread list. Open the row to see each question with its context, choose **Show in chat** to go back to where it was asked, and answer as many as you like. **Send answers** sends them together in one message. Questions you leave out stay open, and **Dismiss** closes one without answering. If the agent changes a question after you answered it, check your answer and select it again.
+
 ## Prompt stash
 
 On web and desktop, `Cmd/Ctrl+S` stashes a draft after uploads finish. Press it in an empty composer to restore. Uploaded files require the original environment and expire after 24 hours. Choose **Attach again** if needed. Use Up and Down in an empty composer to recall sent prompts.

@@ -21,6 +21,7 @@ export interface CommandPaletteItem {
   readonly project?: EnvironmentProject;
   readonly title: string;
   readonly detail?: string;
+  readonly openQuestionCount?: number;
   readonly searchTerms: ReadonlyArray<string>;
   /** Thread rows rank by match quality and use instead of by `searchTerms`. */
   readonly threadSearch?: ThreadSearchSubject;

@@ -306,6 +306,7 @@ import {
 import { ComposerFooterPrimaryActions } from "./ComposerFooterControls";
 import { FileLinkOpenerContext } from "../files/fileLinkOpener";
 import { openFileLinkFromChat } from "../files/FilePreviewDialog";
+import { OpenQuestionsTray } from "./OpenQuestionsTray";
 import { ComposerPendingUserInputPanel } from "./ComposerPendingUserInputPanel";
 import {
   type ComposerMenuHighlight,
@@ -5241,6 +5242,17 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         <ComposerBanner.Column>
           <ComposerBannerStack items={shelfItems} />
           <ReadAloudBar />
+          {routeThreadRef && activeThreadId ? (
+            <FileLinkOpenerContext value={openFileLinkFromChat}>
+              <OpenQuestionsTray
+                key={activeThreadId}
+                threadRef={routeThreadRef}
+                cwd={gitCwd ?? undefined}
+                disabled={!canOperateThread}
+                compact={showComposerTopDrawer}
+              />
+            </FileLinkOpenerContext>
+          ) : null}
           {showComposerTopDrawer ? (
             <ComposerBanner.Attachment>
               <ComposerBanner.Root data-chat-composer-top-drawer="true" variant="info">

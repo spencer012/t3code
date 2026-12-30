@@ -32,6 +32,7 @@ import { useBottomInset } from "../../ui/bottomInsets.ts";
 import { useSafeArea } from "../../ui/safeArea.ts";
 import { useTheme, type Theme } from "../../ui/theme.ts";
 import { alert } from "../../ui/uikit.ts";
+import { OpenQuestionsBadge } from "../thread/OpenQuestions.tsx";
 import { ThreadGroupIcon } from "./ThreadGroupEditSheet.tsx";
 import {
   chooseNewThreadInGroup,
@@ -369,6 +370,7 @@ export function ThreadGroupHeader(props: {
           >
             {heading.group.name}
           </Text>
+          <OpenQuestionsBadge count={heading.openQuestionCount} />
           {heading.dot !== null ? (
             <View
               layout={GROUP_DOT_LAYOUT}
@@ -420,6 +422,7 @@ export function ProjectFolderHeader(props: {
   readonly collapsed: boolean;
   readonly hiddenCount: number;
   readonly dot: ProjectFolderDot | null;
+  readonly openQuestionCount: number;
   readonly onToggle: () => void;
   readonly onNewThread?: (() => void) | undefined;
   readonly sidebarPane?: boolean;
@@ -470,6 +473,7 @@ export function ProjectFolderHeader(props: {
         >
           {props.scope.title}
         </Text>
+        <OpenQuestionsBadge count={props.openQuestionCount} />
         {props.dot !== null ? (
           <View
             layout={{ width: 6, height: 6 }}

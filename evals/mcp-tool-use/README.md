@@ -69,6 +69,14 @@ The sandbox denies network and home directory access. Unsupported commands appea
 `unanswered` and make the sample an error. Compare `--diff-design current` with `inline`,
 `files` or `file` on the same cases. Check answer quality before comparing token use.
 
+## Open question cases
+
+[Open question cases](cases/open-questions.ndjson) cover `t3_open_question`.
+`openQuestions.ts` answers with T3's own handler and decider over a list in memory.
+Prior calls with `"result": "default"` fill that list first. Rerun
+`draft-before-question-sent-in-full` with them: a question card the user asked for
+stays a card.
+
 ## PR tools vs raw CLIs
 
 `raw` removes T3's PR, CI and issue tools and skips histories that already called them.

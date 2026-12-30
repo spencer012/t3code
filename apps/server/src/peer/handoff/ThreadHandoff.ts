@@ -50,6 +50,7 @@ import { AttachmentToolkit } from "../../mcp/toolkits/attachment/tools.ts";
 import { type ProjectListRow, ProjectToolkit } from "../../mcp/toolkits/project/tools.ts";
 import * as CommandReceiptStore from "../../orchestration-v2/CommandReceiptStore.ts";
 import { importableContext } from "../../orchestration-v2/importedHistory.ts";
+import { movedOpenQuestionsNotice } from "../../orchestration-v2/OpenQuestionDecider.ts";
 import * as ProjectionStore from "../../orchestration-v2/ProjectionStore.ts";
 import { importedThreadId } from "../../orchestration-v2/ThreadImportService.ts";
 import * as ThreadManagement from "../../orchestration-v2/ThreadManagementService.ts";
@@ -960,6 +961,7 @@ const make = Effect.gen(function* () {
           : extras.some((extra) => extra.commit !== null && extra.lfs)
             ? ` Some moved subagent branches contain Git LFS pointers. ${LFS_DOWNLOAD_GUIDANCE}`
             : "";
+      const openNotice = movedOpenQuestionsNotice(thread.openQuestions);
       const promptWith = (notice: string) =>
         continuation.slice(0, 120_000 - notice.length) + notice;
       const messagesToMove = yield* conversation(
@@ -979,7 +981,7 @@ const make = Effect.gen(function* () {
         runtimeMode: yield* modeWithinLink(handoff.environmentId, thread.runtimeMode),
         interactionMode: thread.interactionMode,
         messages: messagesToMove(true),
-        continuationPrompt: promptWith(lfsNotice),
+        continuationPrompt: promptWith(lfsNotice + openNotice),
         ...(subagentBranches.length === 0 ? {} : { subagentBranches }),
         ...(bundle === undefined ? {} : { bundle }),
       };
@@ -1015,7 +1017,7 @@ const make = Effect.gen(function* () {
               ...(refusesArgument(error, "messageContext")
                 ? {
                     messages: messagesToMove(false),
-                    continuationPrompt: promptWith(lfsNotice + CONTEXT_LEFT_NOTICE),
+                    continuationPrompt: promptWith(lfsNotice + CONTEXT_LEFT_NOTICE + openNotice),
                   }
                 : messageContext
                   ? { messageContext }

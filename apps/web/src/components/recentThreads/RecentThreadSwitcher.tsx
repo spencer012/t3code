@@ -1,3 +1,4 @@
+import { OpenQuestionsBadge, openQuestionsLabel } from "../ThreadStatusIndicators";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import {
   parseScopedThreadKey,
@@ -423,11 +424,13 @@ function RecentThreadRow(props: {
       threadWokeAt(thread, { now: view.now }),
       gt,
     );
+  const openQuestions = thread?.openQuestionCount ?? 0;
   const spoken = [
     title,
     project?.title,
     environmentLabel,
     draftText ? gt`Unsent draft` : threadStatus?.topStatus?.label,
+    openQuestions > 0 ? openQuestionsLabel(gt, openQuestions) : null,
     current ? gt({ context: "the thread you are on now" })`current` : null,
     gt`${{ position: index + 1 }} of ${{ count: view.open.order.length }}`,
   ]
@@ -461,6 +464,7 @@ function RecentThreadRow(props: {
           <span className="min-w-0 flex-1 truncate font-medium" dir={textDirection(title)}>
             {title}
           </span>
+          <OpenQuestionsBadge count={openQuestions} />
           <span className="flex shrink-0 items-center text-muted-foreground text-xs tabular-nums">
             {thread && threadStatus?.topStatus ? (
               <ThreadTopStatusLabel

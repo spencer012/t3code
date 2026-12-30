@@ -98,6 +98,7 @@ import { EnvironmentToolkit } from "../../apps/server/src/mcp/toolkits/environme
 import { HtmlToolkit } from "../../apps/server/src/mcp/toolkits/html/tools.ts";
 import { IssuesToolkit } from "../../apps/server/src/mcp/toolkits/issues/tools.ts";
 import { MessageToolkit } from "../../apps/server/src/mcp/toolkits/message/tools.ts";
+import { OpenQuestionToolkit } from "../../apps/server/src/mcp/toolkits/openQuestion/tools.ts";
 import { OrchestratorToolkit } from "../../apps/server/src/mcp/toolkits/orchestrator/tools.ts";
 import { PreviewToolkit } from "../../apps/server/src/mcp/toolkits/preview/tools.ts";
 import { PreviewControlsToolkit } from "../../apps/server/src/mcp/toolkits/previewControls/tools.ts";
@@ -125,6 +126,7 @@ import {
   SNOOZED_WAKE_NOTE,
 } from "../../apps/server/src/orchestration-v2/pullRequestWatch.ts";
 import { type BackgroundWait, makeBackgroundWait } from "./backgroundWait.ts";
+import { makeOpenQuestions, type OpenQuestions } from "./openQuestions.ts";
 import { DeviceExpect, gradeDevice } from "./device-grading.ts";
 import { FileLinksExpect, gradeFileLinks } from "./file-link-grading.ts";
 import {
@@ -239,8 +241,8 @@ const PriorToolCall = Schema.Struct({
   tool: Schema.String,
   input: Schema.Unknown,
   /**
-   * For a device tool or t3_background_wait, `"default"` runs the call on the world's devices or
-   * background tasks for T3's result.
+   * For a device tool, t3_background_wait or t3_open_question, `"default"` runs the call on the
+   * world's devices, background tasks or the thread's open questions for T3's result.
    */
   result: Schema.Unknown,
   /** Repository-relative file whose current contents supply this tool result. */
@@ -618,6 +620,7 @@ const t3SourceTools: ReadonlyArray<Tool.Any> = [
   DeviceToolkit,
   HtmlToolkit,
   MessageToolkit,
+  OpenQuestionToolkit,
 ].flatMap((toolkit): ReadonlyArray<Tool.Any> => Object.values(toolkit.tools));
 // McpHttpServer decodes arguments with each tool's JSON codec, which drops undeclared keys.
 const t3InputDecoders = new Map(
@@ -1178,6 +1181,8 @@ type Sample = {
   readonly priorErrors: Set<unknown>;
   /** T3's t3_background_wait, once `withBackgroundWait` builds it for `world.backgroundTasks`. */
   backgroundWait?: BackgroundWait;
+  /** T3's t3_open_question, once `withOpenQuestions` builds it. */
+  openQuestions?: OpenQuestions;
   /** Calls so far per mocked tool, for mocks that answer in sequence. */
   readonly mockCalls: Map<string, number>;
   /** `world.pendingQuestions` request ids the agent answered. */
@@ -1300,6 +1305,20 @@ export const withBackgroundWait = Effect.fn("evaluateMcpToolUse.withBackgroundWa
   for (const call of (sample.testCase.setup.priorTurns ?? []).flatMap((t) => t.toolCalls ?? [])) {
     if (call.result !== "default" || call.tool !== "t3_background_wait") continue;
     const result = yield* backgroundWait(call.input);
+    sample.priorResults.set(call, result.text);
+    if (result.isError) sample.priorErrors.add(call);
+  }
+});
+
+/** Builds T3's t3_open_question, and asks the questions prior turns left open. */
+export const withOpenQuestions = Effect.fn("evaluateMcpToolUse.withOpenQuestions")(function* (
+  sample: Sample,
+) {
+  const openQuestions = yield* makeOpenQuestions();
+  sample.openQuestions = openQuestions;
+  for (const call of (sample.testCase.setup.priorTurns ?? []).flatMap((t) => t.toolCalls ?? [])) {
+    if (call.result !== "default" || call.tool !== "t3_open_question") continue;
+    const result = yield* openQuestions(call.input);
     sample.priorResults.set(call, result.text);
     if (result.isError) sample.priorErrors.add(call);
   }
@@ -1476,7 +1495,9 @@ export const buildMessages = (sample: Sample) => {
         ? "withDevices"
         : call.tool === "t3_background_wait"
           ? "withBackgroundWait"
-          : undefined;
+          : call.tool === "t3_open_question"
+            ? "withOpenQuestions"
+            : undefined;
       if (call.result === "default" && builder && !sample.priorResults.has(call)) {
         throw new Error(`${testCase.id}: prior ${call.tool} needs T3's result; run ${builder}.`);
       }
@@ -2852,6 +2873,10 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
     const result = yield* sample.backgroundWait(input);
     return result.isError ? failed(result.text) : toolResult(call.id, result.text);
   }
+  if (sample.openQuestions && isT3Name(call.name) && name === "t3_open_question" && fromWorld) {
+    const result = yield* sample.openQuestions(input);
+    return result.isError ? failed(result.text) : toolResult(call.id, result.text);
+  }
   if (name === "pull_request_read") {
     const pause = decodeForgePause(mock);
     if (Option.isSome(pause)) {
@@ -3521,6 +3546,7 @@ const runSample = Effect.fn("evaluateMcpToolUse.runSample")(function* (
   const sample = { ...makeSample(testCase, base), shellUsage: spent.shellUsage };
   yield* withDevices(sample);
   yield* withBackgroundWait(sample);
+  yield* withOpenQuestions(sample);
   yield* withPullRequestMachine(sample);
   const runPromise = Effect.runPromiseWith(yield* Effect.context<HttpClient.HttpClient>());
   const messages = buildMessages(sample);
@@ -4044,7 +4070,9 @@ const main = Effect.gen(function* () {
     // One JSON line per case. Without --case this also checks that every case builds.
     for (const testCase of selected) {
       const sample = makeSample(testCase, baseFor(testCase));
-      yield* Effect.scoped(Effect.andThen(withDevices(sample), withBackgroundWait(sample)));
+      yield* Effect.scoped(
+        Effect.all([withDevices(sample), withBackgroundWait(sample), withOpenQuestions(sample)]),
+      );
       const messages = buildMessages(sample);
       const body = sample.base.codex
         ? codexRequest(sample.base, codexMessages(messages))

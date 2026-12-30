@@ -976,6 +976,7 @@ describe("diffThreadShell and applyShellStreamWireOptions", () => {
     usageLimitResetAt: null,
     pendingRuntimeRequest: null,
     pendingGuestMessageCount: 0,
+    openQuestionCount: 0,
     latestVisibleMessage: null,
     latestUserMessageAt: null,
     latestUserAuthoredMessageAt: null,
