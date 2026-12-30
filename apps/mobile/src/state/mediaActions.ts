@@ -127,9 +127,9 @@ export function useMediaActions(
                     : m(msg("Could not attach file"))
                   : kind === "download"
                     ? m(msg("Could not save file"))
-                  : libraryKind === "video"
-                    ? m(msg("Could not save video"))
-                    : m(msg("Could not save image")),
+                    : libraryKind === "video"
+                      ? m(msg("Could not save video"))
+                      : m(msg("Could not save image")),
             errorDisplayMessage(error, m) ?? m(msg("Try again.")),
           );
         }

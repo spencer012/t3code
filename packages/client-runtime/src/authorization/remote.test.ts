@@ -236,7 +236,7 @@ describe("remote environment authorization", () => {
         { method: "GET", url: "http://192.168.1.50:3773/ws", accessToken: "dpop-access-token" },
       ]);
       expect(result).toEqual({
-        socketUrl: "ws://192.168.1.50:3773/ws?connectionMethod=direct",
+        socketUrl: "ws://192.168.1.50:3773/ws",
         socketHeaders: { authorization: "DPoP dpop-access-token", dpop: "upgrade-proof" },
       });
     }),
