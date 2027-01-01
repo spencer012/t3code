@@ -417,7 +417,7 @@ telemetry.
 - **Mobile crash reports and startup timings stay on the device.** Expo Observe
   always points at `https://observe.invalid` and `crashReportingAvailable` is `false`,
   which also hides the setting.
-- **Clients send no analytics in their connection URL.** `appendClientAnalyticsParams`
+- **Clients send no analytics in their connection URL.** `clientAnalyticsParams`
   adds nothing, so no account or
   device hashes, surface, OS, or device model reach any server, including upstream ones.
 

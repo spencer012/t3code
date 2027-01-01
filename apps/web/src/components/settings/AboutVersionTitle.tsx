@@ -16,11 +16,12 @@ export function AboutVersionTitle() {
   const gt = useGT();
   const messages = useMessages();
   const version = useRunningAppVersion();
-  // Dev and unversioned builds have no release, and preview releases stay drafts that 404 for users.
+  // Dev, custom and unversioned builds have no release, and preview releases stay drafts that 404 for users.
   const releaseUrl =
     RELEASE_CHANNEL === "dev" ||
     RELEASE_CHANNEL === "preview" ||
     releaseChannelOf(version) === "preview" ||
+    releaseChannelOf(version) === "custom" ||
     version === "0.0.0"
       ? null
       : getDesktopUpdateReleaseUrl(version);
