@@ -256,11 +256,11 @@ keep these refusals ahead of any download or cache reuse.
 Requested on 2026-10-18.
 
 Keep all local customizations on `custom`, rebased onto
-upstream main at `6cb74ac95b`. This branch includes the private release channel,
+upstream main at `1a6ee3e42c`. This branch includes the private release channel,
 saved-connection request cards with JSON results and optional waiting, provider
 quota reads, custom branding, and the SFW build wrappers.
 Use this branch for future custom releases instead of developing each feature on
-separate long-lived branches. The release version is `0.1.18-custom.2`.
+separate long-lived branches. The release version is `0.1.18-custom.3`.
 
 ## Continuous usage-limit recovery removed
 

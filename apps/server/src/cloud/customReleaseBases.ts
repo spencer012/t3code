@@ -14,6 +14,7 @@ const CUSTOM_RELEASE_BASES: Readonly<Record<string, string>> = {
   "0.1.17-custom.1": "0.1.18-nightly.20261223.6656",
   "0.1.18-custom.1": "0.1.19-nightly.20261226.6846",
   "0.1.18-custom.2": "0.1.19-nightly.20261230.7032",
+  "0.1.18-custom.3": "0.1.19-nightly.20270101.7111",
 };
 
 /** The version to compare with an upstream release that introduced a fix: undefined for a custom
