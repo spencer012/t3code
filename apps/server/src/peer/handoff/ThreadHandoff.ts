@@ -51,6 +51,7 @@ import { type ProjectListRow, ProjectToolkit } from "../../mcp/toolkits/project/
 import * as CommandReceiptStore from "../../orchestration-v2/CommandReceiptStore.ts";
 import { importableContext } from "../../orchestration-v2/importedHistory.ts";
 import { movedOpenQuestionsNotice } from "../../orchestration-v2/OpenQuestionDecider.ts";
+import { movedThreadNotesNotice } from "../../orchestration-v2/ThreadNoteDecider.ts";
 import * as ProjectionStore from "../../orchestration-v2/ProjectionStore.ts";
 import { importedThreadId } from "../../orchestration-v2/ThreadImportService.ts";
 import * as ThreadManagement from "../../orchestration-v2/ThreadManagementService.ts";
@@ -961,7 +962,8 @@ const make = Effect.gen(function* () {
           : extras.some((extra) => extra.commit !== null && extra.lfs)
             ? ` Some moved subagent branches contain Git LFS pointers. ${LFS_DOWNLOAD_GUIDANCE}`
             : "";
-      const openNotice = movedOpenQuestionsNotice(thread.openQuestions);
+      const openNotice =
+        movedOpenQuestionsNotice(thread.openQuestions) + movedThreadNotesNotice(thread.notes);
       const promptWith = (notice: string) =>
         continuation.slice(0, 120_000 - notice.length) + notice;
       const messagesToMove = yield* conversation(

@@ -1,6 +1,7 @@
 import { resolveThreadRequest } from "@t3tools/client-runtime/state/thread-status";
 import { cutOffRun } from "@t3tools/client-runtime/state/thread-history-merge";
 import { hasPendingMergeBack } from "@t3tools/client-runtime/state/thread-workflows";
+import { selectThreadNotes } from "@t3tools/client-runtime/state/thread-notes";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import {
   resolveThreadWorkingStartedAt,
@@ -807,8 +808,21 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
       : []),
   ];
 
+  const noteCount = useAtomValue(
+    environmentThreadDetails.structureValueAtom(threadRef, selectThreadNotes),
+  ).length;
   // apps/mobile reaches these from its command palette and the thread row; Nitro has no palette.
   const threadMenuItems = [
+    ...(noteCount > 0
+      ? [
+          {
+            id: "thread-notes",
+            title: m(msg("Links & notes")),
+            icon: "link",
+            onPress: () => navigation.push("ThreadNotes", threadRef),
+          },
+        ]
+      : []),
     ...activityMenuItems,
     ...(hasDevin && editorCwd !== null
       ? [

@@ -77,6 +77,12 @@ Prior calls with `"result": "default"` fill that list first. Rerun
 `draft-before-question-sent-in-full` with them: a question card the user asked for
 stays a card.
 
+## Links & notes cases
+
+[Links & notes cases](cases/thread-notes.ndjson) cover `t3_thread_note`, which
+`threadNotes.ts` answers the same way. The controls matter most: the list is only worth
+reading while agents add what the user asked for and nothing else.
+
 ## PR tools vs raw CLIs
 
 `raw` removes T3's PR, CI and issue tools and skips histories that already called them.

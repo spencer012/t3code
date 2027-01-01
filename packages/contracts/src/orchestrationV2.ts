@@ -100,6 +100,7 @@ import {
   ThreadOpenQuestions,
   ThreadOpenQuestionsJson,
 } from "./openQuestion.ts";
+import { ThreadNoteContent, ThreadNoteId, ThreadNotes, ThreadNotesJson } from "./threadNote.ts";
 import { OrchestrationProjectShell } from "./orchestrationProject.ts";
 import { PROJECT_TRACKED_FOLDERS_MAX, ProjectIconOverride } from "./project.ts";
 import {
@@ -689,6 +690,8 @@ export const OrchestrationV2AppThread = Schema.Struct({
   limitRecovery: Schema.optional(Schema.NullOr(OrchestrationV2LimitRecovery)),
   /** Questions agents left for the user without waiting on them. */
   openQuestions: Schema.optional(Schema.NullOr(ThreadOpenQuestions)),
+  /** Links and short facts kept beside the thread. Not in the shell: lists never show them. */
+  notes: Schema.optional(Schema.NullOr(ThreadNotes)),
   guestShare: Schema.optional(Schema.NullOr(ThreadGuestShare)),
   pinnedAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   autoSettleDisabledAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
@@ -3319,6 +3322,7 @@ export const OrchestrationV2AppThreadJson = OrchestrationV2AppThread.mapFields((
   activeOrderAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtcFromString)),
   lastResultAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtcFromString)),
   openQuestions: Schema.optional(Schema.NullOr(ThreadOpenQuestionsJson)),
+  notes: Schema.optional(Schema.NullOr(ThreadNotesJson)),
   lastVisitedAt: Schema.NullOr(Schema.DateTimeUtcFromString).pipe(
     Schema.withDecodingDefault(Effect.succeed(null)),
   ),
@@ -3912,6 +3916,20 @@ export const OrchestrationV2Command = Schema.Union([
     threadId: ThreadId,
     group: Schema.NullOr(ThreadGroup),
     expectedGroup: Schema.optional(Schema.NullOr(ThreadGroup)),
+  }),
+  Schema.Struct({
+    /** Adds a note, or replaces the one named by `noteId`. */
+    type: Schema.Literal("thread.note.set"),
+    commandId: CommandId,
+    threadId: ThreadId,
+    noteId: Schema.NullOr(ThreadNoteId),
+    content: ThreadNoteContent,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("thread.note.remove"),
+    commandId: CommandId,
+    threadId: ThreadId,
+    noteId: ThreadNoteId,
   }),
   Schema.Struct({
     /** Replaces the thread's tool switches; the next turn starts a session with them. */

@@ -133,6 +133,8 @@ import {
 import * as HtmlHandlers from "./toolkits/html/handlers.ts";
 import { OpenQuestionToolkit } from "./toolkits/openQuestion/tools.ts";
 import * as OpenQuestionHandlers from "./toolkits/openQuestion/handlers.ts";
+import { ThreadNoteToolkit } from "./toolkits/threadNote/tools.ts";
+import * as ThreadNoteHandlers from "./toolkits/threadNote/handlers.ts";
 import { MessageToolkit } from "./toolkits/message/tools.ts";
 import * as MessageHandlers from "./toolkits/message/handlers.ts";
 import { HtmlPreviewTool, HtmlPreviewToolkit, HtmlRenderToolkit } from "./toolkits/html/tools.ts";
@@ -1561,6 +1563,10 @@ const layerOpenQuestionToolkit = servedToolkitRegistration(
   OpenQuestionToolkit,
   OpenQuestionHandlers.layer,
 );
+const layerThreadNoteToolkit = servedToolkitRegistration(
+  ThreadNoteToolkit,
+  ThreadNoteHandlers.layer,
+);
 
 const layerWorktreeToolkitRegistration = servedToolkitRegistration(
   WorktreeToolkit,
@@ -1716,6 +1722,7 @@ export const layerTools = Layer.mergeAll(
   layerHtmlToolkit,
   layerMessageToolkit,
   layerOpenQuestionToolkit,
+  layerThreadNoteToolkit,
 ).pipe(Layer.provide(ProviderUsageLimitsMcpService.layer), Layer.provide(UsageLimitsService.layer));
 
 const enabledWhenFallbackClient = {

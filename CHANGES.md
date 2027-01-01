@@ -616,3 +616,30 @@ working. The user answers some or all of them, and the answers go out as one mes
 When merging, keep the shared logic in `packages/client-runtime/src/state/openQuestions.ts`
 and `OpenQuestionDecider.ts`. If upstream ships its own list of async questions for every
 provider, move to it as long as it stays out of the way of a running agent.
+
+## Links & notes
+
+Requested on 2027-01-01. Each thread works in its own worktree at its own address, and the
+user had to search the conversation for it. `t3_thread_note` keeps a link or a short text in
+a **Links & notes** section of the thread details panel.
+
+- **Only what the user asks for.** An agent adds a note when the user asks to pin, save or
+  keep something, or asks again for what it already gave in this thread. It never adds one
+  unasked. The line in `orchestrationInstructions.ts` and the tool description both say so.
+  Rerun `evals/mcp-tool-use/cases/thread-notes.ndjson` when either text changes.
+- **Not called "pin".** Pinning already means pinning a thread, and agents mixed the two up.
+- **Links and plain text only.** No HTML. Links must be http or https without a user name or
+  password in them, and the real address shows under the label.
+- **Other threads.** A manager can add a note to a child thread or its own by thread id. A
+  delegated child also puts the link in its final reply, because the user may not open it.
+- **Organizing, not activity.** `thread.notes` is on the thread, not on the thread list
+  payload. Changes go out as `thread.tags-updated`, so they do not move the thread in lists
+  and older clients can read them. Ids are never reused.
+- **Forks and moves.** Forks start without notes, since a fork usually gets its own worktree
+  and address. A thread moved to another machine leaves the list behind, and its
+  continuation prompt names what was in it.
+- **Users copy, open and remove.** They cannot add or edit notes themselves.
+
+When merging, keep the rules in `ThreadNoteDecider.ts` and the shared logic in
+`packages/client-runtime/src/state/threadNotes.ts`. If upstream ships its own per-thread
+links, move to it as long as agents still add only what the user asked for.

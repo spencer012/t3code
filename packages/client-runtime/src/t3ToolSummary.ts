@@ -1201,6 +1201,12 @@ export function summarizeT3ToolCalls(
         : resolve(msg`Tried to update open questions`);
       break;
     }
+    case "thread-note": {
+      label = done
+        ? resolve(msg`Updated links & notes`)
+        : resolve(msg`Tried to update links & notes`);
+      break;
+    }
     // In on-request mode the user still decides whether to send, so this says "wrote", not "sent".
     case "feedback": {
       const count = selected.length;

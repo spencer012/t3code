@@ -97,6 +97,7 @@ export type T3McpToolSummaryAction =
   | "html-render"
   | "send-to-user"
   | "open-question"
+  | "thread-note"
   | "feedback"
   | "tool-search";
 
@@ -504,6 +505,7 @@ const T3_MCP_TOOL_DEFINITIONS = {
   html_render: tool(["Render", "Rendering", "Rendered", "an HTML page"], "html-render"),
   send_to_user: tool(["Send", "Sending", "Sent", "a message"], "send-to-user"),
   t3_open_question: tool(["Update", "Updating", "Updated", "open questions"], "open-question"),
+  t3_thread_note: tool(["Update", "Updating", "Updated", "links & notes"], "thread-note"),
   t3_feedback: tool(["Write", "Writing", "Wrote", "T3 feedback"], "feedback"),
   tool_search: tool(["Search", "Searching", "Searched", "T3 tools"], "tool-search"),
 } satisfies Record<string, T3McpToolDefinition>;

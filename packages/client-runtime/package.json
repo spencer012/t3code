@@ -260,6 +260,7 @@
     "./state/thread-repositories": "./src/state/threadRepositories.ts",
     "./state/thread-execution": "./src/state/threadExecution.ts",
     "./state/open-questions": "./src/state/openQuestions.ts",
+    "./state/thread-notes": "./src/state/threadNotes.ts",
     "./state/pending-user-input": "./src/state/pendingUserInput.ts",
     "./state/thread-requests": "./src/state/threadRequests.ts",
     "./state/thread-workflows": "./src/state/threadWorkflows.ts",

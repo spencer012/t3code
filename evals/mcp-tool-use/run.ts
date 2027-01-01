@@ -112,6 +112,7 @@ import {
 import { ThemeToolkit } from "../../apps/server/src/mcp/toolkits/theme/tools.ts";
 import { HomeWidgetToolkit } from "../../apps/server/src/mcp/toolkits/homeWidgets/tools.ts";
 import { ThreadToolkit } from "../../apps/server/src/mcp/toolkits/thread/tools.ts";
+import { ThreadNoteToolkit } from "../../apps/server/src/mcp/toolkits/threadNote/tools.ts";
 import { WorktreeToolkit } from "../../apps/server/src/mcp/toolkits/worktree/tools.ts";
 import {
   CLAUDE_PROVIDER,
@@ -126,7 +127,9 @@ import {
   SNOOZED_WAKE_NOTE,
 } from "../../apps/server/src/orchestration-v2/pullRequestWatch.ts";
 import { type BackgroundWait, makeBackgroundWait } from "./backgroundWait.ts";
-import { makeOpenQuestions, type OpenQuestions } from "./openQuestions.ts";
+import { makeOpenQuestions } from "./openQuestions.ts";
+import { makeThreadNotes } from "./threadNotes.ts";
+import type { ThreadTool } from "./threadTool.ts";
 import { DeviceExpect, gradeDevice } from "./device-grading.ts";
 import { FileLinksExpect, gradeFileLinks } from "./file-link-grading.ts";
 import {
@@ -241,8 +244,8 @@ const PriorToolCall = Schema.Struct({
   tool: Schema.String,
   input: Schema.Unknown,
   /**
-   * For a device tool, t3_background_wait or t3_open_question, `"default"` runs the call on the
-   * world's devices, background tasks or the thread's open questions for T3's result.
+   * For a device tool, t3_background_wait, t3_open_question or t3_thread_note, `"default"` runs the
+   * call on the world's devices, background tasks or the thread's own list for T3's result.
    */
   result: Schema.Unknown,
   /** Repository-relative file whose current contents supply this tool result. */
@@ -621,6 +624,7 @@ const t3SourceTools: ReadonlyArray<Tool.Any> = [
   HtmlToolkit,
   MessageToolkit,
   OpenQuestionToolkit,
+  ThreadNoteToolkit,
 ].flatMap((toolkit): ReadonlyArray<Tool.Any> => Object.values(toolkit.tools));
 // McpHttpServer decodes arguments with each tool's JSON codec, which drops undeclared keys.
 const t3InputDecoders = new Map(
@@ -1181,8 +1185,8 @@ type Sample = {
   readonly priorErrors: Set<unknown>;
   /** T3's t3_background_wait, once `withBackgroundWait` builds it for `world.backgroundTasks`. */
   backgroundWait?: BackgroundWait;
-  /** T3's t3_open_question, once `withOpenQuestions` builds it. */
-  openQuestions?: OpenQuestions;
+  /** T3's t3_open_question and t3_thread_note, once `withThreadLists` builds them. */
+  threadLists?: ReadonlyMap<string, ThreadTool>;
   /** Calls so far per mocked tool, for mocks that answer in sequence. */
   readonly mockCalls: Map<string, number>;
   /** `world.pendingQuestions` request ids the agent answered. */
@@ -1310,15 +1314,21 @@ export const withBackgroundWait = Effect.fn("evaluateMcpToolUse.withBackgroundWa
   }
 });
 
-/** Builds T3's t3_open_question, and asks the questions prior turns left open. */
-export const withOpenQuestions = Effect.fn("evaluateMcpToolUse.withOpenQuestions")(function* (
+const THREAD_LIST_TOOLS: ReadonlyArray<string> = ["t3_open_question", "t3_thread_note"];
+
+/** Builds the tools that keep a list on the thread, and fills those lists from prior turns. */
+export const withThreadLists = Effect.fn("evaluateMcpToolUse.withThreadLists")(function* (
   sample: Sample,
 ) {
-  const openQuestions = yield* makeOpenQuestions();
-  sample.openQuestions = openQuestions;
+  const threadLists = new Map([
+    ["t3_open_question", yield* makeOpenQuestions()],
+    ["t3_thread_note", yield* makeThreadNotes()],
+  ]);
+  sample.threadLists = threadLists;
   for (const call of (sample.testCase.setup.priorTurns ?? []).flatMap((t) => t.toolCalls ?? [])) {
-    if (call.result !== "default" || call.tool !== "t3_open_question") continue;
-    const result = yield* openQuestions(call.input);
+    const tool = threadLists.get(call.tool);
+    if (call.result !== "default" || tool === undefined) continue;
+    const result = yield* tool(call.input);
     sample.priorResults.set(call, result.text);
     if (result.isError) sample.priorErrors.add(call);
   }
@@ -1495,8 +1505,8 @@ export const buildMessages = (sample: Sample) => {
         ? "withDevices"
         : call.tool === "t3_background_wait"
           ? "withBackgroundWait"
-          : call.tool === "t3_open_question"
-            ? "withOpenQuestions"
+          : THREAD_LIST_TOOLS.includes(call.tool)
+            ? "withThreadLists"
             : undefined;
       if (call.result === "default" && builder && !sample.priorResults.has(call)) {
         throw new Error(`${testCase.id}: prior ${call.tool} needs T3's result; run ${builder}.`);
@@ -2873,8 +2883,9 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
     const result = yield* sample.backgroundWait(input);
     return result.isError ? failed(result.text) : toolResult(call.id, result.text);
   }
-  if (sample.openQuestions && isT3Name(call.name) && name === "t3_open_question" && fromWorld) {
-    const result = yield* sample.openQuestions(input);
+  const threadList = sample.threadLists?.get(name);
+  if (threadList && isT3Name(call.name) && fromWorld) {
+    const result = yield* threadList(input);
     return result.isError ? failed(result.text) : toolResult(call.id, result.text);
   }
   if (name === "pull_request_read") {
@@ -3546,7 +3557,7 @@ const runSample = Effect.fn("evaluateMcpToolUse.runSample")(function* (
   const sample = { ...makeSample(testCase, base), shellUsage: spent.shellUsage };
   yield* withDevices(sample);
   yield* withBackgroundWait(sample);
-  yield* withOpenQuestions(sample);
+  yield* withThreadLists(sample);
   yield* withPullRequestMachine(sample);
   const runPromise = Effect.runPromiseWith(yield* Effect.context<HttpClient.HttpClient>());
   const messages = buildMessages(sample);
@@ -4071,7 +4082,7 @@ const main = Effect.gen(function* () {
     for (const testCase of selected) {
       const sample = makeSample(testCase, baseFor(testCase));
       yield* Effect.scoped(
-        Effect.all([withDevices(sample), withBackgroundWait(sample), withOpenQuestions(sample)]),
+        Effect.all([withDevices(sample), withBackgroundWait(sample), withThreadLists(sample)]),
       );
       const messages = buildMessages(sample);
       const body = sample.base.codex

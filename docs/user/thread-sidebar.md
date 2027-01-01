@@ -37,6 +37,10 @@ On web and desktop, drag from **Settle**, **Un-settle** or **Wake** across sever
 
 ![Dragging down from one thread's Settle button selects the threads below it; releasing settles all of them and the Settled count goes up](./images/drag-to-settle.webp)
 
+## Keep links and notes beside a thread
+
+Ask the agent to pin a link or a short text, such as the address where it serves this worktree. It appears under **Links & notes** in thread details on web and desktop, or in the thread menu on mobile. Open, copy or remove it there. Agents add only what you ask for, or a link you had to ask for again. An agent that manages other threads can add notes to those too.
+
 ## Link a pull request
 
 Open PRs matching the branch link automatically. Right-click a PR link on web or desktop to link or unlink it. By default, seven idle days or a merged or closed PR can settle a thread. Other open linked PRs prevent PR-based settlement. Active work and pending input block automatic settlement.

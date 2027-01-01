@@ -238,7 +238,7 @@ it.effect("resets a fork's pin, snooze, settle and delegation state but keeps it
   }),
 );
 
-it.effect("does not carry the source's rollback, limit recovery, move or title job state", () =>
+it.effect("does not carry the source's rollback, limit recovery, move, title job or notes", () =>
   Effect.gen(function* () {
     const sourceRun = makeSourceRun("completed");
     const sourceThread: OrchestrationV2AppThread = {
@@ -264,6 +264,12 @@ it.effect("does not carry the source's rollback, limit recovery, move or title j
         completedAt: snoozedAt,
         status: "renamed",
       },
+      notes: {
+        added: 1,
+        items: [
+          { id: "n1", label: "App", url: "https://app.example/", text: null, updatedAt: snoozedAt },
+        ],
+      },
     };
     const result = yield* planFork(sourceRun, {
       ...makeSourceProjection(sourceRun),
@@ -278,6 +284,7 @@ it.effect("does not carry the source's rollback, limit recovery, move or title j
       "movedSubagentBranches",
       "unsettledAt",
       "lastTitleRegeneration",
+      "notes",
     ] as const;
     assert.deepEqual(
       sourceOnlyFields.filter((field) => result.targetThread[field] != null),

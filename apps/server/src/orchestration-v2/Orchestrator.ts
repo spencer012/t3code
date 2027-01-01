@@ -309,6 +309,7 @@ import {
   decideOpenQuestionChange,
   decideOpenQuestionDismiss,
 } from "./OpenQuestionDecider.ts";
+import { decideThreadNoteRemove, decideThreadNoteSet } from "./ThreadNoteDecider.ts";
 import { makeInterruptResultTurnItem } from "./runInterruptResult.ts";
 import { BackgroundCompactions } from "./BackgroundCompactionService.ts";
 import { ProviderSessionManagerV2 } from "./ProviderSessionManager.ts";
@@ -1022,6 +1023,8 @@ function commandThreadId(command: OrchestrationV2ServerCommand): ThreadId {
     case "thread.active.reorder":
     case "thread.tag.set":
     case "thread.group.set":
+    case "thread.note.set":
+    case "thread.note.remove":
     case "thread.tool-overrides.set":
     case "thread.visit":
     case "thread.mark-unread":
@@ -5983,6 +5986,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           | "thread.pin.reorder"
           | "thread.tag.set"
           | "thread.group.set"
+          | "thread.note.set"
+          | "thread.note.remove"
           | "thread.tool-overrides.set"
           | "thread.active.reorder"
           | "thread.mark-unread"
@@ -6757,6 +6762,25 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         }
       }
     }
+    let notes = thread.notes;
+    if (command.type === "thread.note.set" || command.type === "thread.note.remove") {
+      yield* refuseMovedThread(command, thread.handoff);
+      yield* refuseAboveDispatchModeLimit(command, command.threadId, thread);
+      const decided =
+        command.type === "thread.note.remove"
+          ? decideThreadNoteRemove(thread.notes, command.noteId)
+          : thread.archivedAt !== null
+            ? Result.fail(`Thread ${command.threadId} is archived.`)
+            : decideThreadNoteSet({ ...command, current: thread.notes, now });
+      if (Result.isFailure(decided)) {
+        return yield* new OrchestratorDispatchError({
+          commandId: command.commandId,
+          commandType: command.type,
+          cause: decided.failure,
+        });
+      }
+      notes = decided.success;
+    }
     let markUnreadVisitedAt: DateTime.Utc | null = null;
     if (command.type === "thread.mark-unread") {
       const shell = yield* projectionStore
@@ -6923,6 +6947,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         }
         case "thread.tool-overrides.set":
           return { ...thread, toolOverrides: command.toolOverrides };
+        case "thread.note.set":
+        case "thread.note.remove":
+          return { ...thread, notes };
         case "thread.group.set":
           return groupSnoozedUntil === null
             ? { ...thread, group: command.group }
@@ -7488,8 +7515,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           return "thread.active-reordered" as const;
         case "thread.tag.set":
           return "thread.tags-updated" as const;
-        // Like a tag, a group is organization and not activity. Older clients decode this event.
+        // Like a tag, these organize and are not activity. Older clients decode this event.
         case "thread.group.set":
+        case "thread.note.set":
+        case "thread.note.remove":
           return "thread.tags-updated" as const;
         case "thread.tool-overrides.set":
           return "thread.tool-overrides-updated" as const;
@@ -21132,6 +21161,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       case "thread.active.reorder":
       case "thread.tag.set":
       case "thread.group.set":
+      case "thread.note.set":
+      case "thread.note.remove":
       case "thread.tool-overrides.set":
       case "thread.mark-unread":
       case "thread.pull-request.merge-settlement":

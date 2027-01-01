@@ -284,6 +284,10 @@ export interface DismissOpenQuestionInput extends ThreadCommandInput {
   readonly questionId: string;
 }
 
+export interface RemoveThreadNoteInput extends ThreadCommandInput {
+  readonly noteId: string;
+}
+
 export interface DismissThreadUserInputInput extends ThreadCommandInput {
   readonly requestId: RuntimeRequestId;
 }
@@ -1303,6 +1307,17 @@ export const dismissOpenQuestion = Effect.fn("EnvironmentCommands.dismissOpenQue
     commandId: yield* allocateCommandId(input),
     threadId: input.threadId,
     questionId: input.questionId,
+  });
+});
+
+export const removeThreadNote = Effect.fn("EnvironmentCommands.removeThreadNote")(function* (
+  input: RemoveThreadNoteInput,
+) {
+  return yield* dispatch({
+    type: "thread.note.remove",
+    commandId: yield* allocateCommandId(input),
+    threadId: input.threadId,
+    noteId: input.noteId,
   });
 });
 

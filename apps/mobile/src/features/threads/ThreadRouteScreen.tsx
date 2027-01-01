@@ -14,6 +14,7 @@ import {
   backgroundWorkRefusedRunId,
   isBackgroundWorkRefusal,
 } from "@t3tools/client-runtime/state/thread-execution";
+import { selectThreadNotes } from "@t3tools/client-runtime/state/thread-notes";
 import { resolveThreadRequest } from "@t3tools/client-runtime/state/thread-status";
 import { threadHandoffClosesComposer } from "@t3tools/client-runtime/state/peerLinks";
 import {
@@ -1592,7 +1593,19 @@ function ThreadRouteContent(
   const hasSubagents = useThreadHasSubagents(
     props.inspectorPresentation ? null : selectedThreadDetailRef,
   );
+  const noteCount = useThreadStructureValue(
+    props.inspectorPresentation ? null : selectedThreadDetailRef,
+    selectThreadNotes,
+  ).length;
   const activityItems: AppBarMenuItem[] = [];
+  if (noteCount > 0 && selectedThreadDetailRef !== null) {
+    activityItems.push({
+      id: "thread-notes",
+      title: gt`Links & notes`,
+      icon: "link",
+      onPress: () => navigation.navigate("ThreadNotes", { ...selectedThreadDetailRef }),
+    });
+  }
   if (hasSubagents && !props.inspectorPresentation) {
     activityItems.push({
       id: "thread-agents",

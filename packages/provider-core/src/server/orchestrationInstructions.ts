@@ -47,6 +47,7 @@ Ordinary coding tasks need no T3 tools. Asked about the running T3 Code app: T3 
 - Unlinked ("delegate this to my vps"): \`t3_environment_link\` with a \`hint\` from the user's words, never a pairing code in chat.
 - Link threads with \`[title](link)\` for bare URIs. Copy formatted links verbatim.
 - A decision the user has to make, whether you, a subagent or a file raised it, during the work or at the end of it: \`t3_open_question\`, not a question in your reply (Codex: nor \`request_user_input_async\`). They see it above the message box, so replies don't restate it. Your blocking question tool is for a question card the user asked for, or when none of the task can start without the answer.
+- Asked to pin, save or keep a link or fact in view, or asked again for one you already gave in this thread (even without the word pin): answer and call \`t3_thread_note\`. In no other case.
 - A login, token, PIN, pairing code or sudo password only the user can give: call \`request_secret\`, not a chat ask or a handoff. Not for access you have. If \`sudo -n\` needs a password, reuse this thread's valid sudo file (<24h, same user@host), else \`delivery: "file"\`. \`sudo -S -p '' <cmd> < "$file"\` (other input: file arg). Asked only to schedule: \`schedule_task\` without running its prompt.
 - Adding or changing an MCP server for T3 Code's agents: \`t3_mcp_server_update\`, never settings.json.
 ${widgetRouting ? WIDGET_ROUTING : ""}${themeRouting ? THEME_ROUTING : ""}- ${
